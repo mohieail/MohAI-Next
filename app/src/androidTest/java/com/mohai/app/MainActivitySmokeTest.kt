@@ -29,7 +29,7 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("MohAI").assertExists()
         composeRule.onNodeWithText("ابدأ محادثة").assertExists()
 
-        composeRule.onNodeWithText("إعدادات").performClick()
+        composeRule.onNodeWithText("الإعدادات").performClick()
         composeRule.onNodeWithText("المظهر الداكن").assertExists()
         composeRule.onNodeWithText("كلمة التنبيه الصوتية", substring = true).assertExists()
 
