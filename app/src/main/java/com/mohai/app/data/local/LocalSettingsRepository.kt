@@ -4,10 +4,7 @@ import android.content.Context
 import com.mohai.app.domain.settings.SettingsRepository
 import com.mohai.app.domain.settings.UserSettings
 
-/**
- * Lightweight local settings store. Preferences remain on this device.
- * No identifiers, credentials, or provider API keys are stored here.
- */
+/** Device-only preferences. API keys are deliberately excluded from this store. */
 class LocalSettingsRepository(context: Context) : SettingsRepository {
     private val preferences = context.applicationContext
         .getSharedPreferences("mohai_user_settings", Context.MODE_PRIVATE)
@@ -16,7 +13,9 @@ class LocalSettingsRepository(context: Context) : SettingsRepository {
         languageTag = preferences.getString(KEY_LANGUAGE, "ar") ?: "ar",
         darkThemeEnabled = preferences.getBoolean(KEY_DARK_THEME, true),
         floatingCompanionEnabled = preferences.getBoolean(KEY_FLOATING_COMPANION, false),
-        wakePhraseEnabled = preferences.getBoolean(KEY_WAKE_PHRASE, false)
+        wakePhraseEnabled = preferences.getBoolean(KEY_WAKE_PHRASE, false),
+        geminiConnectionEnabled = preferences.getBoolean(KEY_GEMINI_ENABLED, false),
+        freeTierOnlyConsent = preferences.getBoolean(KEY_FREE_TIER_CONSENT, false)
     )
 
     override suspend fun updateSettings(settings: UserSettings) {
@@ -25,6 +24,8 @@ class LocalSettingsRepository(context: Context) : SettingsRepository {
             .putBoolean(KEY_DARK_THEME, settings.darkThemeEnabled)
             .putBoolean(KEY_FLOATING_COMPANION, settings.floatingCompanionEnabled)
             .putBoolean(KEY_WAKE_PHRASE, settings.wakePhraseEnabled)
+            .putBoolean(KEY_GEMINI_ENABLED, settings.geminiConnectionEnabled)
+            .putBoolean(KEY_FREE_TIER_CONSENT, settings.freeTierOnlyConsent)
             .apply()
     }
 
@@ -33,5 +34,7 @@ class LocalSettingsRepository(context: Context) : SettingsRepository {
         const val KEY_DARK_THEME = "dark_theme"
         const val KEY_FLOATING_COMPANION = "floating_companion"
         const val KEY_WAKE_PHRASE = "wake_phrase"
+        const val KEY_GEMINI_ENABLED = "gemini_connection_enabled"
+        const val KEY_FREE_TIER_CONSENT = "gemini_free_tier_consent"
     }
 }
