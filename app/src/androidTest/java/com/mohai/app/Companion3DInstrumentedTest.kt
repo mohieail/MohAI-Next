@@ -4,6 +4,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertNotNull
@@ -17,6 +18,10 @@ class Companion3DInstrumentedTest {
     fun companionPreviewOpensAndAnimationChoicesRespond() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val device = UiDevice.getInstance(instrumentation)
+        // The 3D renderer continuously produces frames. Do not make UI Automator
+        // wait for a globally idle UI before every accessibility interaction.
+        Configurator.getInstance().setWaitForIdleTimeout(0)
+        Configurator.getInstance().setActionAcknowledgmentTimeout(5_000)
 
         ActivityScenario.launch(MainActivity::class.java).use {
             val openPreview = device.wait(
