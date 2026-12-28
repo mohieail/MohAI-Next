@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.util.DisplayMetrics
@@ -96,7 +97,15 @@ class CompanionOverlayService : Service() {
             )
             .build()
 
-        startForeground(NOTIFICATION_ID, notification)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
     }
 
     private fun showOverlay() {
@@ -217,7 +226,9 @@ class CompanionOverlayService : Service() {
                     params.y = (startY + dy.toInt()).coerceIn(0, maxY)
                     try {
                         windowManager.updateViewLayout(currentOverlay, params)
-                    } catch (_: IllegalArgumentException) {
+                    } catch (_: RuntimeException) {
+                        // Permission revocation or system window removal must stop the
+                        // service cleanly instead of crashing the application process.
                         stopSelf()
                     }
                     return true
@@ -242,8 +253,8 @@ class CompanionOverlayService : Service() {
         overlayView?.let { view ->
             try {
                 windowManager.removeView(view)
-            } catch (_: IllegalArgumentException) {
-                // The system may already have removed the window.
+            } catch (_: RuntimeException) {
+                // The system may already have removed the window or its permission.
             }
         }
         overlayView = null
