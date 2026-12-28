@@ -43,7 +43,7 @@ class Companion3DInstrumentedTest {
             }
 
             val horizontalAnimations = UiScrollable(UiSelector().scrollable(true))
-            horizontalAnimations.setAsHorizontalList()
+            horizontalAnimations.setAsHorizontalList().setMaxSearchSwipes(3)
             assertTrue(
                 "Talk animation should be reachable by horizontal scrolling",
                 horizontalAnimations.scrollTextIntoView("تحدث")
