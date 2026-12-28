@@ -42,6 +42,9 @@ class CompanionOverlayService : LifecycleService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // LifecycleService dispatches service lifecycle events from this call.
+        // ComposeView and SceneView depend on those events while hosted in the overlay.
+        super.onStartCommand(intent, flags, startId)
         if (intent?.action == ACTION_STOP) {
             stopSelf()
         } else {
