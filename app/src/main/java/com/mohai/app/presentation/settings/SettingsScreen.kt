@@ -64,7 +64,7 @@ fun SettingsScreen(
                     onCheckedChange = { save(settings.copy(darkThemeEnabled = it)) }
                 )
                 SettingSwitch(
-                    title = "تفعيل الروبوت العائم تلقائياً",
+                    title = "تفضيل تشغيل الروبوت العائم",
                     checked = settings.floatingCompanionEnabled,
                     onCheckedChange = { save(settings.copy(floatingCompanionEnabled = it)) }
                 )
