@@ -1,5 +1,8 @@
 package com.mohai.app
 
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Rect
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -7,6 +10,10 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiScrollable
 import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,7 +58,9 @@ class Companion3DInstrumentedTest {
 
     @Test
     fun floatingCompanionCanBeShownDraggedAndClosed() {
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val targetContext = instrumentation.targetContext
+        val device = UiDevice.getInstance(instrumentation)
         device.executeShellCommand("appops set com.mohai.app SYSTEM_ALERT_WINDOW allow")
 
         val scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -80,7 +89,14 @@ class Companion3DInstrumentedTest {
             assertNotNull("Rigged GLB model should load inside the floating overlay", loadedModel)
 
             val floatingAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث")
-            for (label in floatingAnimations) {
+            val density = targetContext.resources.displayMetrics.density
+            val evidenceDirectory = File(
+                requireNotNull(targetContext.getExternalFilesDir(null)),
+                "animation-evidence"
+            )
+            assertTrue("Animation evidence directory should be creatable", evidenceDirectory.mkdirs() || evidenceDirectory.isDirectory)
+
+            for ((index, label) in floatingAnimations.withIndex()) {
                 val animationButton = device.wait(Until.findObject(By.text(label)), 3_000)
                 assertNotNull("Floating animation '$label' should be visible without scrolling", animationButton)
                 animationButton.click()
@@ -91,6 +107,26 @@ class Companion3DInstrumentedTest {
                 assertNotNull(
                     "Floating model should switch to the '$label' animation state",
                     activeAnimation
+                )
+
+                // A semantic label alone does not prove that Filament presented moving frames.
+                // Compare two screenshots of the avatar-only area while this clip is playing.
+                Thread.sleep(350)
+                val firstFrame = captureAvatarFrame(device, dragHandle.visibleBounds, density)
+                Thread.sleep(700)
+                val secondFrame = captureAvatarFrame(device, dragHandle.visibleBounds, density)
+                saveEvidence(evidenceDirectory, index, label, "before", firstFrame)
+                saveEvidence(evidenceDirectory, index, label, "after", secondFrame)
+
+                val changedPixels = countChangedPixels(firstFrame, secondFrame)
+                val requiredPixels = maxOf(16, firstFrame.width * firstFrame.height / 5_000)
+                firstFrame.recycle()
+                secondFrame.recycle()
+                assertTrue(
+                    "Animation '$label' did not produce visible pixel changes: " +
+                        "$changedPixels changed pixels; expected at least $requiredPixels. " +
+                        "See animation-evidence screenshots in the test artifact.",
+                    changedPixels >= requiredPixels
                 )
             }
 
@@ -125,6 +161,63 @@ class Companion3DInstrumentedTest {
                 5_000
             )
             assertTrue("Floating overlay should be removed after close", removed)
+        }
+    }
+
+    private fun captureAvatarFrame(
+        device: UiDevice,
+        dragHandleBounds: Rect,
+        density: Float
+    ): Bitmap {
+        val overlayLeft = dragHandleBounds.left - (5f * density).roundToInt()
+        val overlayTop = dragHandleBounds.top - (5f * density).roundToInt()
+        val crop = Rect(
+            overlayLeft + (42f * density).roundToInt(),
+            overlayTop + (42f * density).roundToInt(),
+            overlayLeft + (216f * density).roundToInt(),
+            overlayTop + (158f * density).roundToInt()
+        )
+        val screenshot = requireNotNull(device.takeScreenshot()) {
+            "Could not capture the emulator display"
+        }
+        val screenBounds = Rect(0, 0, screenshot.width, screenshot.height)
+        assertTrue("Avatar screenshot crop is outside the emulator display: $crop", screenBounds.contains(crop))
+        return Bitmap.createBitmap(screenshot, crop.left, crop.top, crop.width(), crop.height())
+    }
+
+    private fun countChangedPixels(first: Bitmap, second: Bitmap): Int {
+        assertTrue("Animation screenshots must have identical dimensions", first.width == second.width && first.height == second.height)
+        val pixelCount = first.width * first.height
+        val firstPixels = IntArray(pixelCount)
+        val secondPixels = IntArray(pixelCount)
+        first.getPixels(firstPixels, 0, first.width, 0, 0, first.width, first.height)
+        second.getPixels(secondPixels, 0, second.width, 0, 0, second.width, second.height)
+
+        var changed = 0
+        for (index in 0 until pixelCount) {
+            val a = firstPixels[index]
+            val b = secondPixels[index]
+            val difference = maxOf(
+                abs(Color.red(a) - Color.red(b)),
+                abs(Color.green(a) - Color.green(b)),
+                abs(Color.blue(a) - Color.blue(b))
+            )
+            if (difference >= 16) changed++
+        }
+        return changed
+    }
+
+    private fun saveEvidence(
+        directory: File,
+        index: Int,
+        label: String,
+        frame: String,
+        bitmap: Bitmap
+    ) {
+        val safeLabel = label.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        val file = File(directory, "%02d-%s-%s.png".format(index + 1, safeLabel, frame))
+        FileOutputStream(file).use { output ->
+            assertTrue("Could not save animation evidence: ${file.name}", bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
         }
     }
 }

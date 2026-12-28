@@ -39,11 +39,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.6.0'
 
       - name: Run unit tests
-        run: gradle testDebugUnitTest --no-daemon
+        run: ./gradlew testDebugUnitTest --no-daemon
 
       - name: Enable KVM for Android Emulator
         run: |
@@ -60,7 +58,16 @@ jobs:
           profile: pixel_5
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
-          script: gradle connectedDebugAndroidTest --no-daemon --info || { mkdir -p app/build/reports/androidTests/connected/debug; adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt; exit 1; }
+          script: |
+            set +e
+            ./gradlew connectedDebugAndroidTest --no-daemon --info
+            test_status=$?
+            mkdir -p app/build/reports/androidTests/connected/debug/animation-evidence
+            adb pull /sdcard/Android/data/com.mohai.app/files/animation-evidence app/build/reports/androidTests/connected/debug/animation-evidence || true
+            if [ "$test_status" -ne 0 ]; then
+              adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt
+              exit "$test_status"
+            fi
 
       - name: Upload Android emulator test reports
         if: always()
@@ -74,10 +81,10 @@ jobs:
           retention-days: 7
 
       - name: Run Android lint
-        run: gradle lintDebug --no-daemon
+        run: ./gradlew lintDebug --no-daemon
 
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
