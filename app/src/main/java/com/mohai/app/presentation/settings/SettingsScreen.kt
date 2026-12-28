@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -29,7 +28,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     repository: LocalSettingsRepository,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onDarkThemeChanged: (Boolean) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var settings by remember { mutableStateOf(UserSettings()) }
@@ -52,7 +52,11 @@ fun SettingsScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = onBack) { Text("رجوع") }
-                Text("الإعدادات", Modifier.padding(start = 12.dp), style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "الإعدادات",
+                    Modifier.padding(start = 12.dp),
+                    style = MaterialTheme.typography.headlineSmall
+                )
             }
             if (!loaded) {
                 Text("جارٍ تحميل الإعدادات…")
@@ -60,7 +64,10 @@ fun SettingsScreen(
                 SettingSwitch(
                     title = "المظهر الداكن",
                     checked = settings.darkThemeEnabled,
-                    onCheckedChange = { save(settings.copy(darkThemeEnabled = it)) }
+                    onCheckedChange = {
+                        save(settings.copy(darkThemeEnabled = it))
+                        onDarkThemeChanged(it)
+                    }
                 )
                 SettingSwitch(
                     title = "تفضيل تشغيل الروبوت العائم",
