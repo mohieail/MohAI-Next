@@ -66,6 +66,8 @@ class CompanionOverlayService : Service() {
             textSize = 31f
             gravity = Gravity.CENTER
             contentDescription = "موهاي، اضغط للتفاعل واسحب لنقله"
+            isClickable = true
+            isFocusable = true
             setPadding(dp(5), dp(2), dp(5), dp(2))
             setOnClickListener {
                 Toast.makeText(this@CompanionOverlayService, "أهلاً بك! أنا موهاي.", Toast.LENGTH_SHORT).show()
@@ -140,10 +142,13 @@ class CompanionOverlayService : Service() {
                     val dx = event.rawX - startRawX
                     val dy = event.rawY - startRawY
                     if (abs(dx) > dp(4) || abs(dy) > dp(4)) moved = true
-                    params.x = (startX + dx.toInt()).coerceAtLeast(0)
-                    params.y = (startY + dy.toInt()).coerceAtLeast(0)
+                    val currentOverlay = overlayView ?: return true
+                    val maxX = (resources.displayMetrics.widthPixels - currentOverlay.width).coerceAtLeast(0)
+                    val maxY = (resources.displayMetrics.heightPixels - currentOverlay.height).coerceAtLeast(0)
+                    params.x = (startX + dx.toInt()).coerceIn(0, maxX)
+                    params.y = (startY + dy.toInt()).coerceIn(0, maxY)
                     try {
-                        windowManager.updateViewLayout(overlayView, params)
+                        windowManager.updateViewLayout(currentOverlay, params)
                     } catch (_: IllegalArgumentException) {
                         stopSelf()
                     }
