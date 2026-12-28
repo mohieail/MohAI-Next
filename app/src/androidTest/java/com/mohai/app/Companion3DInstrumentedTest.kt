@@ -1,6 +1,6 @@
 package com.mohai.app
 
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,11 +16,11 @@ class Companion3DInstrumentedTest {
     @Test
     fun companionPreviewOpensAndAnimationChoicesRespond() {
         composeRule.onNodeWithText("معاينة الشخصية ثلاثية الأبعاد")
-            .assertExists()
+            .assertIsDisplayed()
             .performClick()
 
         composeRule.onNodeWithText("شخصية موهاي ثلاثية الأبعاد")
-            .assertExists()
+            .assertIsDisplayed()
 
         // Use Compose scroll semantics rather than fragile screen-coordinate swipes.
         // The last animation may begin outside the viewport on narrow displays.
@@ -28,13 +28,13 @@ class Companion3DInstrumentedTest {
         for (label in animationLabels) {
             val action = composeRule.onNodeWithText(label)
             action.performScrollTo()
-            action.assertExists()
+            action.assertIsDisplayed()
             if (label == "ترحيب" || label == "مشي" || label == "رقص") {
                 action.performClick()
             }
         }
 
-        composeRule.onNodeWithText("شخصية موهاي ثلاثية الأبعاد").assertExists()
+        composeRule.onNodeWithText("شخصية موهاي ثلاثية الأبعاد").assertIsDisplayed()
         assertTrue("MohAI activity should remain alive", !composeRule.activity.isFinishing)
     }
 }
