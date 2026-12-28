@@ -15,6 +15,8 @@ class WakePhraseMatcherTest {
     fun recognizesArabicWakePhrase() {
         assertTrue(WakePhraseMatcher.matches("موهاي"))
         assertTrue(WakePhraseMatcher.matches("مو هاي"))
+        assertTrue(WakePhraseMatcher.matches("يا موهاي"))
+        assertTrue(WakePhraseMatcher.matches("Hey Mohai"))
     }
 
     @Test
