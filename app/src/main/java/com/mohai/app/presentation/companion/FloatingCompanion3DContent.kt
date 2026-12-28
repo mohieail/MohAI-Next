@@ -87,7 +87,7 @@ fun FloatingCompanion3DContent() {
                         autoAnimate = false,
                         animationName = animation.clipName,
                         animationLoop = true,
-                        scaleToUnits = 2.0f
+                        scaleToUnits = 1.8f
                     )
                 }
             }

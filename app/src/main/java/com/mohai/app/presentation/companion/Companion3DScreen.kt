@@ -92,7 +92,7 @@ fun Companion3DScreen(onBack: () -> Unit) {
                         autoAnimate = false,
                         animationName = animation.clipName,
                         animationLoop = true,
-                        scaleToUnits = 2.0f
+                        scaleToUnits = 1.8f
                     )
                 }
             }

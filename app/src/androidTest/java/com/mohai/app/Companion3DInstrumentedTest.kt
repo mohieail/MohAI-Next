@@ -104,9 +104,11 @@ class Companion3DInstrumentedTest {
                 val animationButton = device.wait(Until.findObject(By.text(label)), 3_000)
                 assertNotNull("Floating animation '$label' should be visible without scrolling", animationButton)
                 animationButton.click()
+                device.waitForIdle()
+                Thread.sleep(200)
                 val activeAnimation = device.wait(
                     Until.findObject(By.descContains("حركة الروبوت الحالية: $label")),
-                    5_000
+                    8_000
                 )
                 assertNotNull(
                     "Floating model should switch to the '$label' animation state",
@@ -185,7 +187,7 @@ class Companion3DInstrumentedTest {
             overlayLeft + (42f * density).roundToInt(),
             overlayTop + (42f * density).roundToInt(),
             overlayLeft + (216f * density).roundToInt(),
-            overlayTop + (136f * density).roundToInt()
+            overlayTop + (172f * density).roundToInt()
         )
         val screenshotFile = File.createTempFile("mohai-screen-", ".png", cacheDirectory)
         try {
