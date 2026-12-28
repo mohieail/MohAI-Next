@@ -103,7 +103,7 @@ class LocalChatRepository(context: Context) : ChatRepository {
             check(rowId != -1L) { "Unable to save chat message" }
             db.execSQL(
                 "UPDATE ${ChatDatabase.TABLE_THREADS} SET updated_at = ? WHERE id = ?",
-                arrayOf(message.createdAtEpochMillis, message.threadId)
+                arrayOf<Any>(message.createdAtEpochMillis, message.threadId)
             )
             db.setTransactionSuccessful()
         } finally {
