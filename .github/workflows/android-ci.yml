@@ -60,12 +60,7 @@ jobs:
           profile: pixel_5
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
-          script: |
-            gradle connectedDebugAndroidTest --no-daemon --info || {
-              mkdir -p app/build/reports/androidTests/connected/debug
-              adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt
-              exit 1
-            }
+          script: gradle connectedDebugAndroidTest --no-daemon --info || { mkdir -p app/build/reports/androidTests/connected/debug; adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt; exit 1; }
 
       - name: Upload Android emulator test reports
         if: always()
