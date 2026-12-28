@@ -4,8 +4,6 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiScrollable
-import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -35,23 +33,30 @@ class Companion3DInstrumentedTest {
             )
             assertNotNull("3D companion screen should open", screenTitle)
 
-            val initialAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص")
-            for (label in initialAnimations) {
-                val animation = device.wait(Until.findObject(By.text(label)), 5_000)
-                assertNotNull("Animation option '$label' should be available", animation)
+            val previewAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث")
+            for (label in previewAnimations) {
+                var animation = device.wait(Until.findObject(By.text(label)), 1_000)
+                repeat(4) {
+                    if (animation == null) {
+                        val strip = device.wait(
+                            Until.findObject(By.desc("خيارات حركات شخصية موهاي")),
+                            2_000
+                        )
+                        assertNotNull("Animation strip should be accessible while seeking '$label'", strip)
+                        val bounds = strip.visibleBounds
+                        device.swipe(
+                            bounds.right - 12,
+                            bounds.centerY(),
+                            bounds.left + 12,
+                            bounds.centerY(),
+                            18
+                        )
+                        animation = device.wait(Until.findObject(By.text(label)), 1_000)
+                    }
+                }
+                assertNotNull("Animation option '$label' should be reachable", animation)
                 animation.click()
             }
-
-            val horizontalAnimations = UiScrollable(UiSelector().scrollable(true))
-            horizontalAnimations.setAsHorizontalList().setMaxSearchSwipes(3)
-            assertTrue(
-                "Talk animation should be reachable by horizontal scrolling",
-                horizontalAnimations.scrollTextIntoView("تحدث")
-            )
-
-            val talk = device.wait(Until.findObject(By.text("تحدث")), 5_000)
-            assertNotNull("Talk animation option should be reachable by horizontal scroll", talk)
-            talk.click()
 
             assertNotNull(
                 "3D companion screen should remain open after selecting Talk",
@@ -92,14 +97,29 @@ class Companion3DInstrumentedTest {
 
             val floatingAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث")
             for (label in floatingAnimations) {
-                val animationButton = device.wait(
-                    Until.findObject(By.text(label)),
-                    5_000
-                )
-                assertNotNull("Floating animation '$label' should be available", animationButton)
+                var animationButton = device.wait(Until.findObject(By.text(label)), 1_000)
+                repeat(4) {
+                    if (animationButton == null) {
+                        val strip = device.wait(
+                            Until.findObject(By.descContains("خيارات حركات الروبوت العائم")),
+                            2_000
+                        )
+                        assertNotNull("Floating animation strip should be accessible while seeking '$label'", strip)
+                        val bounds = strip.visibleBounds
+                        device.swipe(
+                            bounds.right - 8,
+                            bounds.centerY(),
+                            bounds.left + 8,
+                            bounds.centerY(),
+                            16
+                        )
+                        animationButton = device.wait(Until.findObject(By.text(label)), 1_000)
+                    }
+                }
+                assertNotNull("Floating animation '$label' should be reachable", animationButton)
                 animationButton.click()
                 val activeAnimation = device.wait(
-                    Until.findObject(By.desc("حركة الروبوت الحالية: $label")),
+                    Until.findObject(By.descContains("حركة الروبوت الحالية: $label")),
                     5_000
                 )
                 assertNotNull(
