@@ -62,8 +62,8 @@ jobs:
             set +e
             ./gradlew connectedDebugAndroidTest --no-daemon --info
             test_status=$?
-            mkdir -p app/build/reports/androidTests/connected/debug/animation-evidence
-            adb pull /sdcard/Android/data/com.mohai.app/files/animation-evidence app/build/reports/androidTests/connected/debug/animation-evidence || true
+            mkdir -p app/build/reports/androidTests/connected/debug
+            adb pull /sdcard/Android/data/com.mohai.app/files/animation-evidence app/build/reports/androidTests/connected/debug/ || true
             if [ "$test_status" -ne 0 ]; then
               adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt
               exit "$test_status"

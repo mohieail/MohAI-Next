@@ -1,6 +1,7 @@
 package com.mohai.app
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
 import androidx.test.core.app.ActivityScenario
@@ -112,9 +113,9 @@ class Companion3DInstrumentedTest {
                 // A semantic label alone does not prove that Filament presented moving frames.
                 // Compare two screenshots of the avatar-only area while this clip is playing.
                 Thread.sleep(350)
-                val firstFrame = captureAvatarFrame(device, dragHandle.visibleBounds, density)
+                val firstFrame = captureAvatarFrame(device, dragHandle.visibleBounds, density, targetContext.cacheDir)
                 Thread.sleep(700)
-                val secondFrame = captureAvatarFrame(device, dragHandle.visibleBounds, density)
+                val secondFrame = captureAvatarFrame(device, dragHandle.visibleBounds, density, targetContext.cacheDir)
                 saveEvidence(evidenceDirectory, index, label, "before", firstFrame)
                 saveEvidence(evidenceDirectory, index, label, "after", secondFrame)
 
@@ -167,7 +168,8 @@ class Companion3DInstrumentedTest {
     private fun captureAvatarFrame(
         device: UiDevice,
         dragHandleBounds: Rect,
-        density: Float
+        density: Float,
+        cacheDirectory: File
     ): Bitmap {
         val overlayLeft = dragHandleBounds.left - (5f * density).roundToInt()
         val overlayTop = dragHandleBounds.top - (5f * density).roundToInt()
@@ -177,12 +179,34 @@ class Companion3DInstrumentedTest {
             overlayLeft + (216f * density).roundToInt(),
             overlayTop + (158f * density).roundToInt()
         )
-        val screenshot = requireNotNull(device.takeScreenshot()) {
-            "Could not capture the emulator display"
+        val screenshotFile = File.createTempFile("mohai-screen-", ".png", cacheDirectory)
+        try {
+            assertTrue(
+                "Could not capture the emulator display",
+                device.takeScreenshot(screenshotFile)
+            )
+            val screenshot = requireNotNull(BitmapFactory.decodeFile(screenshotFile.absolutePath)) {
+                "Could not decode the emulator screenshot"
+            }
+            try {
+                val screenBounds = Rect(0, 0, screenshot.width, screenshot.height)
+                assertTrue(
+                    "Avatar screenshot crop is outside the emulator display: $crop",
+                    screenBounds.contains(crop)
+                )
+                return Bitmap.createBitmap(
+                    screenshot,
+                    crop.left,
+                    crop.top,
+                    crop.width(),
+                    crop.height()
+                )
+            } finally {
+                screenshot.recycle()
+            }
+        } finally {
+            screenshotFile.delete()
         }
-        val screenBounds = Rect(0, 0, screenshot.width, screenshot.height)
-        assertTrue("Avatar screenshot crop is outside the emulator display: $crop", screenBounds.contains(crop))
-        return Bitmap.createBitmap(screenshot, crop.left, crop.top, crop.width(), crop.height())
     }
 
     private fun countChangedPixels(first: Bitmap, second: Bitmap): Int {
