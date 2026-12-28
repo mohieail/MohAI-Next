@@ -3,6 +3,7 @@
 Android-first rebuild of MohAI. This is a clean project; the legacy repository remains an archive and reference only.
 
 ## Product principles
+
 - Local-first: the app must remain useful without creating an account.
 - Optional future accounts, database, and Android–Windows synchronization.
 - No paid AI model, provider, or media service without explicit consent.
@@ -10,21 +11,30 @@ Android-first rebuild of MohAI. This is a clean project; the legacy repository r
 - Camera and microphone are opt-in, permission-gated, and visibly active.
 - Arabic and English support, accessibility, and low-cost operation are first-class requirements.
 
-## Current foundation
-- Native Android with Kotlin, Jetpack Compose, and a pinned Gradle version catalog.
-- Layered package boundaries for presentation, domain, data, and Android platform adapters.
-- Repository contracts designed to allow local persistence now and database/cloud implementations later.
-- Initial Arabic Compose home screen and testable wake-phrase text matcher.
-- GitHub Actions workflow for unit tests, Android lint, and debug APK builds.
+## Implemented foundation
+
+- Native Android app using Kotlin and Jetpack Compose.
+- Pinned Android, Kotlin, Compose, and Gradle versions.
+- Presentation/domain separation with database-independent repository contracts.
+- Arabic starter home screen.
+- Draggable in-app companion bubble with hide/show controls and tap greeting.
+- Pure companion state reducer and unit tests for hide/show, drag, and wake phrase state.
+- Wake-phrase text matching for Arabic and English variants. This is not microphone listening.
+- Camera companion placement geometry and unit tests. This is not a live camera or AR implementation.
+- CI workflow for unit tests, Android lint, and debug APK build.
+- Privacy and architecture documentation.
 
 ## Planned product capabilities
-- Draggable floating 3D companion with an in-app hide control and explicit wake-phrase listening.
-- Interactive greetings, expressions, voice response, and animation state management.
-- Moments camera with in-app preview, on-device face tracking, and optional companion compositing.
+
+- System-wide floating companion overlay with Android permission flow.
+- Opt-in wake phrase using on-device speech recognition where supported, with a visible foreground notification and stop control.
+- Real 3D character, skeletal animation, expressions, and speech synchronization.
+- Moments camera with in-app preview, on-device face/body tracking, and optional companion compositing.
 - Local chats and settings first; optional account, database, and sync later.
 - Windows support as a later client, without forcing the Android app to depend on cloud services.
 
 ## Engineering rules
+
 1. Feature work happens on develop; main is the stable baseline.
 2. Toolchain and production dependencies are pinned; preview dependencies are excluded from release paths.
 3. Domain logic remains independent of Android, Compose, SQL, and cloud vendors.
@@ -34,6 +44,7 @@ Android-first rebuild of MohAI. This is a clean project; the legacy repository r
 7. Legacy files are not copied wholesale; only reviewed behavior and assets may be reused.
 
 ## Milestones
+
 1. Foundation and CI.
 2. Local data layer and chat foundations.
 3. Floating companion: permissions, drag, hide/show, wake phrase, and lifecycle.
@@ -43,4 +54,5 @@ Android-first rebuild of MohAI. This is a clean project; the legacy repository r
 7. Privacy, accessibility, device testing, and release hardening.
 
 ## Status
+
 Foundation scaffold in progress. Planned capabilities above are not represented as completed features.
