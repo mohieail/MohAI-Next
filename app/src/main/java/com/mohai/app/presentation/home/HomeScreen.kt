@@ -1,5 +1,8 @@
 package com.mohai.app.presentation.home
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,18 +21,39 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.mohai.app.presentation.companion.CompanionOverlayService
 import com.mohai.app.presentation.companion.DraggableCompanion
 
 @Composable
 fun HomeScreen() {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var companionVisible by remember { mutableStateOf(true) }
     var greeting by remember { mutableStateOf("مرحباً! أنا موهاي. اضغط عليّ لأتفاعل معك.") }
+    var overlayPermission by remember {
+        mutableStateOf(Settings.canDrawOverlays(context))
+    }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                overlayPermission = Settings.canDrawOverlays(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -40,7 +64,7 @@ fun HomeScreen() {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 24.dp, vertical = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
                     text = "MohAI",
@@ -82,6 +106,71 @@ fun HomeScreen() {
                     }
                 }
 
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            "الروبوت العائم",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Text(
+                            if (overlayPermission) {
+                                "إذن الظهور فوق التطبيقات متاح على هذا الجهاز."
+                            } else {
+                                "لإظهار موهاي فوق التطبيقات، اسمح له بهذا الإذن من إعدادات Android."
+                            },
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (!overlayPermission) {
+                            Button(
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    val intent = Intent(
+                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        Uri.parse("package:${context.packageName}")
+                                    )
+                                    context.startActivity(intent)
+                                }
+                            ) {
+                                Text("منح إذن الظهور فوق التطبيقات")
+                            }
+                        } else {
+                            Button(
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    context.startService(
+                                        Intent(context, CompanionOverlayService::class.java)
+                                    )
+                                }
+                            ) {
+                                Text("تشغيل الروبوت العائم")
+                            }
+                            OutlinedButton(
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    context.stopService(
+                                        Intent(context, CompanionOverlayService::class.java)
+                                    )
+                                }
+                            ) {
+                                Text("إيقاف الروبوت العائم")
+                            }
+                        }
+                        Text(
+                            "يمكنك إيقافه من هنا أو من علامة الإغلاق بجانبه. لا يستخدم الكاميرا أو الميكروفون.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+
                 Spacer(Modifier.weight(1f))
 
                 if (companionVisible) {
@@ -89,19 +178,19 @@ fun HomeScreen() {
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { companionVisible = false }
                     ) {
-                        Text("إخفاء الروبوت")
+                        Text("إخفاء الروبوت داخل التطبيق")
                     }
                 } else {
                     Button(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { companionVisible = true }
                     ) {
-                        Text("إظهار الروبوت")
+                        Text("إظهار الروبوت داخل التطبيق")
                     }
                 }
 
                 Text(
-                    text = "النسخة التأسيسية · 0.1.0",
+                    text = "النسخة التأسيسية · 0.2.0",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f)
                 )
