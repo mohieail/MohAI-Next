@@ -1,0 +1,183 @@
+package com.mohai.app.presentation.companion
+
+import android.app.Service
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
+import android.os.IBinder
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import kotlin.math.abs
+
+/**
+ * User-started system overlay. It does not access the camera or microphone.
+ * The visible close control and the in-app stop button both stop this service.
+ */
+class CompanionOverlayService : Service() {
+
+    private lateinit var windowManager: WindowManager
+    private var overlayView: View? = null
+    private var overlayParams: WindowManager.LayoutParams? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        showOverlay()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+        } else if (overlayView == null) {
+            showOverlay()
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun showOverlay() {
+        if (!android.provider.Settings.canDrawOverlays(this) || overlayView != null) {
+            if (!android.provider.Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "يحتاج موهاي إلى إذن الظهور فوق التطبيقات.", Toast.LENGTH_LONG).show()
+                stopSelf()
+            }
+            return
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(7), dp(5), dp(7), dp(5))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(32).toFloat()
+                setColor(Color.rgb(32, 42, 61))
+                setStroke(dp(1), Color.rgb(105, 170, 255))
+            }
+        }
+
+        val robot = TextView(this).apply {
+            text = "🤖"
+            textSize = 31f
+            gravity = Gravity.CENTER
+            contentDescription = "موهاي، اضغط للتفاعل واسحب لنقله"
+            setPadding(dp(5), dp(2), dp(5), dp(2))
+            setOnClickListener {
+                Toast.makeText(this@CompanionOverlayService, "أهلاً بك! أنا موهاي.", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        val close = TextView(this).apply {
+            text = "×"
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            contentDescription = "إغلاق الروبوت العائم"
+            setPadding(dp(8), 0, dp(5), 0)
+            setOnClickListener { stopSelf() }
+        }
+
+        container.addView(
+            robot,
+            LinearLayout.LayoutParams(dp(54), dp(54))
+        )
+        container.addView(
+            close,
+            LinearLayout.LayoutParams(dp(30), dp(54))
+        )
+
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = dp(18)
+            y = dp(180)
+        }
+
+        robot.setOnTouchListener(DragTouchListener(params))
+        try {
+            windowManager.addView(container, params)
+            overlayView = container
+            overlayParams = params
+        } catch (_: SecurityException) {
+            Toast.makeText(this, "تعذر عرض موهاي. تحقق من إذن الظهور فوق التطبيقات.", Toast.LENGTH_LONG).show()
+            stopSelf()
+        } catch (_: WindowManager.BadTokenException) {
+            stopSelf()
+        }
+    }
+
+    private inner class DragTouchListener(
+        private val params: WindowManager.LayoutParams
+    ) : View.OnTouchListener {
+        private var startRawX = 0f
+        private var startRawY = 0f
+        private var startX = 0
+        private var startY = 0
+        private var moved = false
+
+        override fun onTouch(view: View, event: MotionEvent): Boolean {
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    startRawX = event.rawX
+                    startRawY = event.rawY
+                    startX = params.x
+                    startY = params.y
+                    moved = false
+                    return true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - startRawX
+                    val dy = event.rawY - startRawY
+                    if (abs(dx) > dp(4) || abs(dy) > dp(4)) moved = true
+                    params.x = (startX + dx.toInt()).coerceAtLeast(0)
+                    params.y = (startY + dy.toInt()).coerceAtLeast(0)
+                    try {
+                        windowManager.updateViewLayout(overlayView, params)
+                    } catch (_: IllegalArgumentException) {
+                        stopSelf()
+                    }
+                    return true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!moved) view.performClick()
+                    return true
+                }
+                MotionEvent.ACTION_CANCEL -> return true
+            }
+            return false
+        }
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    override fun onDestroy() {
+        overlayView?.let { view ->
+            try {
+                windowManager.removeView(view)
+            } catch (_: IllegalArgumentException) {
+                // The system may already have removed the window.
+            }
+        }
+        overlayView = null
+        overlayParams = null
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    companion object {
+        const val ACTION_STOP = "com.mohai.app.action.STOP_COMPANION_OVERLAY"
+    }
+}
