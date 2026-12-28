@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -57,6 +58,10 @@ fun FloatingCompanion3DContent() {
     var animation by remember { mutableStateOf(FloatingAnimation.IDLE) }
     var modelLoaded by remember { mutableStateOf(false) }
 
+    LaunchedEffect(animation) {
+        Log.i("MohAI3D", "Floating animation state: ${animation.clipName}")
+    }
+
     MaterialTheme {
         Column(
             modifier = Modifier
@@ -73,6 +78,7 @@ fun FloatingCompanion3DContent() {
         ) {
             SceneView(
                 engine = engine,
+                autoFitContent = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -87,7 +93,8 @@ fun FloatingCompanion3DContent() {
                         autoAnimate = false,
                         animationName = animation.clipName,
                         animationLoop = true,
-                        scaleToUnits = 1.8f
+                        scaleToUnits = 1.8f,
+                        centerOrigin = io.github.sceneview.math.Position(0f, 0f, 0f)
                     )
                 }
             }
@@ -98,7 +105,10 @@ fun FloatingCompanion3DContent() {
                     },
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                FloatingAnimation.entries.toList().chunked(2).forEach { rowOptions ->
+                listOf(
+                    FloatingAnimation.entries.take(3),
+                    FloatingAnimation.entries.drop(3)
+                ).forEach { rowOptions ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = if (rowOptions.size == 1) {
@@ -107,16 +117,19 @@ fun FloatingCompanion3DContent() {
                             Arrangement.spacedBy(4.dp)
                         }
                     ) {
+                        if (rowOptions.size == 2) {
+                            Spacer(modifier = Modifier.weight(0.5f))
+                        }
                         rowOptions.forEach { option ->
-                            val buttonModifier = if (rowOptions.size == 1) {
-                                Modifier.fillMaxWidth(0.56f)
-                            } else {
-                                Modifier.weight(1f)
+                            val buttonModifier = Modifier.weight(1f)
+                            val selectAnimation = {
+                                Log.i("MohAI3D", "Floating animation selected: ${option.clipName}")
+                                animation = option
                             }
                             if (animation == option) {
                                 Button(
                                     modifier = buttonModifier,
-                                    onClick = { animation = option },
+                                    onClick = selectAnimation,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = Color(0xFF245B9B),
                                         contentColor = Color.White
@@ -127,7 +140,7 @@ fun FloatingCompanion3DContent() {
                             } else {
                                 OutlinedButton(
                                     modifier = buttonModifier,
-                                    onClick = { animation = option },
+                                    onClick = selectAnimation,
                                     colors = ButtonDefaults.outlinedButtonColors(
                                         contentColor = Color.White
                                     ),
@@ -136,6 +149,9 @@ fun FloatingCompanion3DContent() {
                                     Text(option.label, style = MaterialTheme.typography.labelMedium)
                                 }
                             }
+                        }
+                        if (rowOptions.size == 2) {
+                            Spacer(modifier = Modifier.weight(0.5f))
                         }
                     }
                 }

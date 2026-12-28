@@ -81,6 +81,7 @@ fun Companion3DScreen(onBack: () -> Unit) {
 
             SceneView(
                 engine = engine,
+                autoFitContent = true,
                 modifier = Modifier.fillMaxWidth().weight(1f)
             ) {
                 rememberModelInstance(
@@ -92,7 +93,8 @@ fun Companion3DScreen(onBack: () -> Unit) {
                         autoAnimate = false,
                         animationName = animation.clipName,
                         animationLoop = true,
-                        scaleToUnits = 1.8f
+                        scaleToUnits = 1.8f,
+                        centerOrigin = io.github.sceneview.math.Position(0f, 0f, 0f)
                     )
                 }
             }
