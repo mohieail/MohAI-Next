@@ -1,10 +1,15 @@
 package com.mohai.app.presentation.companion
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
@@ -35,9 +40,62 @@ class CompanionOverlayService : Service() {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
         } else {
+            startAsForegroundService()
             showOverlay()
         }
         return START_NOT_STICKY
+    }
+
+    /**
+     * Keep the user-started overlay alive after its launching Activity leaves
+     * the foreground. The ongoing notification also gives the user a visible
+     * system control for stopping the companion.
+     */
+    private fun startAsForegroundService() {
+        val notificationManager = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            notificationManager.createNotificationChannel(
+                NotificationChannel(
+                    NOTIFICATION_CHANNEL_ID,
+                    "الروبوت العائم",
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = "إشعار تشغيل الروبوت العائم في MohAI"
+                }
+            )
+        }
+
+        val openAppIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val stopIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, CompanionOverlayService::class.java).apply {
+                action = ACTION_STOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = Notification.Builder(this, NOTIFICATION_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("موهاي يعمل")
+            .setContentText("الروبوت العائم نشط. يمكنك إيقافه من هنا.")
+            .setContentIntent(openAppIntent)
+            .setCategory(Notification.CATEGORY_SERVICE)
+            .setOngoing(true)
+            .addAction(
+                android.R.drawable.ic_menu_close_clear_cancel,
+                "إيقاف الروبوت",
+                stopIntent
+            )
+            .build()
+
+        startForeground(NOTIFICATION_ID, notification)
     }
 
     private fun showOverlay() {
@@ -187,5 +245,7 @@ class CompanionOverlayService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.mohai.app.action.STOP_COMPANION_OVERLAY"
+        private const val NOTIFICATION_CHANNEL_ID = "mohai_companion_overlay"
+        private const val NOTIFICATION_ID = 4101
     }
 }
