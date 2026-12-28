@@ -16,13 +16,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mohai.app.data.local.LocalSettingsRepository
 import com.mohai.app.domain.settings.UserSettings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -34,15 +35,34 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var settings by remember { mutableStateOf(UserSettings()) }
     var loaded by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(repository) {
-        settings = repository.getSettings()
-        loaded = true
+        loaded = false
+        errorMessage = null
+        try {
+            settings = repository.getSettings()
+            loaded = true
+        } catch (exception: Exception) {
+            if (exception is CancellationException) throw exception
+            errorMessage = "تعذر تحميل الإعدادات المحلية. أعد فتح الشاشة وحاول مجدداً."
+        }
     }
 
     fun save(next: UserSettings) {
+        val previous = settings
         settings = next
-        scope.launch { repository.updateSettings(next) }
+        errorMessage = null
+        scope.launch {
+            try {
+                repository.updateSettings(next)
+            } catch (exception: Exception) {
+                if (exception is CancellationException) throw exception
+                settings = previous
+                errorMessage = "تعذر حفظ الإعداد. أعد المحاولة."
+                onDarkThemeChanged(previous.darkThemeEnabled)
+            }
+        }
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -58,9 +78,9 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.headlineSmall
                 )
             }
-            if (!loaded) {
+            if (!loaded && errorMessage == null) {
                 Text("جارٍ تحميل الإعدادات…")
-            } else {
+            } else if (loaded) {
                 SettingSwitch(
                     title = "المظهر الداكن",
                     checked = settings.darkThemeEnabled,
@@ -87,6 +107,9 @@ fun SettingsScreen(
                     "الإعدادات محفوظة محلياً على هذا الجهاز. لم تتم إضافة حساب أو مزامنة سحابية.",
                     style = MaterialTheme.typography.bodySmall
                 )
+            }
+            errorMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
             }
         }
     }
