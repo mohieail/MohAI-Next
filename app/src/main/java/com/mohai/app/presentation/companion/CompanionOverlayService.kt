@@ -21,7 +21,7 @@ import android.widget.TextView
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.LifecycleService
-import androidx.lifecycle.ViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
 import android.widget.Toast
 import com.mohai.app.MainActivity
 import kotlin.math.abs
@@ -132,7 +132,7 @@ class CompanionOverlayService : LifecycleService() {
 
         val companionView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            ViewTreeLifecycleOwner.set(this, this@CompanionOverlayService)
+            setViewTreeLifecycleOwner(this@CompanionOverlayService)
             setContent { FloatingCompanion3DContent() }
         }
         container.addView(
