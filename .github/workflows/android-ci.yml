@@ -60,7 +60,23 @@ jobs:
           profile: pixel_5
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
-          script: gradle connectedDebugAndroidTest --no-daemon
+          script: |
+            gradle connectedDebugAndroidTest --no-daemon --info || {
+              mkdir -p app/build/reports/androidTests/connected/debug
+              adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt
+              exit 1
+            }
+
+      - name: Upload Android emulator test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mohai-emulator-test-reports
+          path: |
+            app/build/reports/androidTests/connected/debug/**
+            app/build/outputs/androidTest-results/connected/**
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Run Android lint
         run: gradle lintDebug --no-daemon
