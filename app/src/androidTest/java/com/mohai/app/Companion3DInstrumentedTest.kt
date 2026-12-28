@@ -4,8 +4,11 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiScrollable
+import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Companion3DInstrumentedTest {
@@ -17,6 +20,9 @@ class Companion3DInstrumentedTest {
             device.waitForIdle()
 
             val previewEntry = device.wait(
+                Until.findObject(By.text("فتح معاينة الشخصية")),
+                5_000
+            ) ?: device.wait(
                 Until.findObject(By.text("معاينة الشخصية ثلاثية الأبعاد")),
                 5_000
             )
@@ -36,8 +42,6 @@ class Companion3DInstrumentedTest {
                 animation.click()
             }
 
-            // Swipe within the actual animation row instead of assuming a fixed
-            // screen Y coordinate, which varies across emulator/device sizes.
             val dance = device.wait(Until.findObject(By.text("رقص")), 5_000)
             assertNotNull("Dance option should remain available", dance)
             val rowBounds = dance.visibleBounds
@@ -53,7 +57,68 @@ class Companion3DInstrumentedTest {
             assertNotNull("Talk animation option should be reachable by horizontal scroll", talk)
             talk.click()
 
-            assertNotNull("3D companion screen should remain open after selecting Talk", device.findObject(By.text("شخصية موهاي ثلاثية الأبعاد")))
+            assertNotNull(
+                "3D companion screen should remain open after selecting Talk",
+                device.findObject(By.text("شخصية موهاي ثلاثية الأبعاد"))
+            )
+        }
+    }
+
+    @Test
+    fun floatingCompanionCanBeShownDraggedAndClosed() {
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        device.executeShellCommand("appops set com.mohai.app SYSTEM_ALERT_WINDOW allow")
+
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        scenario.use {
+            device.waitForIdle()
+
+            val scroller = UiScrollable(UiSelector().scrollable(true))
+            scroller.scrollTextIntoView("تشغيل الروبوت العائم")
+            val startButton = device.wait(
+                Until.findObject(By.text("تشغيل الروبوت العائم")),
+                5_000
+            )
+            assertNotNull("Floating companion start control should be available", startButton)
+            startButton.click()
+
+            val dragHandle = device.wait(
+                Until.findObject(By.desc("اسحب لنقل الروبوت العائم")),
+                10_000
+            )
+            assertNotNull("Floating overlay drag handle should appear", dragHandle)
+
+            val before = dragHandle.visibleBounds
+            device.swipe(
+                before.centerX(),
+                before.centerY(),
+                before.centerX() + 90,
+                before.centerY() + 110,
+                18
+            )
+            val movedHandle = device.wait(
+                Until.findObject(By.desc("اسحب لنقل الروبوت العائم")),
+                5_000
+            )
+            assertNotNull("Floating overlay should remain visible after dragging", movedHandle)
+            val after = movedHandle.visibleBounds
+            assertTrue(
+                "Floating overlay should respond to drag gestures",
+                before.centerX() != after.centerX() || before.centerY() != after.centerY()
+            )
+
+            val closeButton = device.wait(
+                Until.findObject(By.desc("إغلاق الروبوت العائم")),
+                5_000
+            )
+            assertNotNull("Floating overlay close control should be visible", closeButton)
+            closeButton.click()
+
+            val removed = device.wait(
+                Until.gone(By.desc("اسحب لنقل الروبوت العائم")),
+                5_000
+            )
+            assertTrue("Floating overlay should be removed after close", removed)
         }
     }
 }
