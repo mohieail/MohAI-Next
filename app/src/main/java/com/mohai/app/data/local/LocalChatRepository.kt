@@ -6,6 +6,8 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.mohai.app.domain.chat.ChatRepository
 import com.mohai.app.domain.chat.ChatThread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 data class StoredChatMessage(
     val id: String,
@@ -22,7 +24,7 @@ data class StoredChatMessage(
 class LocalChatRepository(context: Context) : ChatRepository {
     private val helper = ChatDatabase(context.applicationContext)
 
-    override suspend fun getThreads(): List<ChatThread> {
+    override suspend fun getThreads(): List<ChatThread> = withContext(Dispatchers.IO) {
         val result = mutableListOf<ChatThread>()
         helper.readableDatabase.query(
             ChatDatabase.TABLE_THREADS,
@@ -37,24 +39,28 @@ class LocalChatRepository(context: Context) : ChatRepository {
                 )
             }
         }
-        return result
+        result
     }
 
-    override suspend fun saveThread(thread: ChatThread) {
+    override suspend fun saveThread(thread: ChatThread) = withContext(Dispatchers.IO) {
+        require(thread.id.isNotBlank()) { "Thread id must not be blank" }
+        require(thread.title.length <= MAX_TITLE_LENGTH) { "Thread title is too long" }
         val values = ContentValues().apply {
             put("id", thread.id)
             put("title", thread.title)
             put("updated_at", thread.updatedAtEpochMillis)
         }
-        helper.writableDatabase.insertWithOnConflict(
+        val rowId = helper.writableDatabase.insertWithOnConflict(
             ChatDatabase.TABLE_THREADS,
             null,
             values,
             SQLiteDatabase.CONFLICT_REPLACE
         )
+        check(rowId != -1L) { "Unable to save chat thread" }
     }
 
-    override suspend fun deleteThread(threadId: String) {
+    override suspend fun deleteThread(threadId: String) = withContext(Dispatchers.IO) {
+        if (threadId.isBlank()) return@withContext
         helper.writableDatabase.delete(
             ChatDatabase.TABLE_THREADS,
             "id = ?",
@@ -62,27 +68,41 @@ class LocalChatRepository(context: Context) : ChatRepository {
         )
     }
 
-    suspend fun addMessage(message: StoredChatMessage) {
-        val values = ContentValues().apply {
-            put("id", message.id)
-            put("thread_id", message.threadId)
-            put("role", message.role)
-            put("content", message.content)
-            put("created_at", message.createdAtEpochMillis)
+    suspend fun addMessage(message: StoredChatMessage) = withContext(Dispatchers.IO) {
+        require(message.id.isNotBlank()) { "Message id must not be blank" }
+        require(message.threadId.isNotBlank()) { "Thread id must not be blank" }
+        require(message.role == "user" || message.role == "assistant") { "Unsupported message role" }
+        require(message.content.isNotBlank()) { "Message content must not be blank" }
+        require(message.content.length <= MAX_MESSAGE_LENGTH) { "Message is too long" }
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            val values = ContentValues().apply {
+                put("id", message.id)
+                put("thread_id", message.threadId)
+                put("role", message.role)
+                put("content", message.content)
+                put("created_at", message.createdAtEpochMillis)
+            }
+            val rowId = db.insertWithOnConflict(
+                ChatDatabase.TABLE_MESSAGES,
+                null,
+                values,
+                SQLiteDatabase.CONFLICT_REPLACE
+            )
+            check(rowId != -1L) { "Unable to save chat message" }
+            db.execSQL(
+                "UPDATE ${ChatDatabase.TABLE_THREADS} SET updated_at = ? WHERE id = ?",
+                arrayOf(message.createdAtEpochMillis, message.threadId)
+            )
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
-        helper.writableDatabase.insertWithOnConflict(
-            ChatDatabase.TABLE_MESSAGES,
-            null,
-            values,
-            SQLiteDatabase.CONFLICT_REPLACE
-        )
-        helper.writableDatabase.execSQL(
-            "UPDATE ${ChatDatabase.TABLE_THREADS} SET updated_at = ? WHERE id = ?",
-            arrayOf(message.createdAtEpochMillis, message.threadId)
-        )
     }
 
-    suspend fun getMessages(threadId: String): List<StoredChatMessage> {
+    suspend fun getMessages(threadId: String): List<StoredChatMessage> = withContext(Dispatchers.IO) {
+        if (threadId.isBlank()) return@withContext emptyList()
         val result = mutableListOf<StoredChatMessage>()
         helper.readableDatabase.query(
             ChatDatabase.TABLE_MESSAGES,
@@ -103,10 +123,15 @@ class LocalChatRepository(context: Context) : ChatRepository {
                 )
             }
         }
-        return result
+        result
     }
 
     fun close() = helper.close()
+
+    private companion object {
+        const val MAX_TITLE_LENGTH = 120
+        const val MAX_MESSAGE_LENGTH = 20_000
+    }
 
     private class ChatDatabase(context: Context) :
         SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
