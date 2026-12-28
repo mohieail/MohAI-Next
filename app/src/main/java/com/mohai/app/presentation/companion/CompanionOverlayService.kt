@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.util.DisplayMetrics
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
@@ -204,8 +205,14 @@ class CompanionOverlayService : Service() {
                     val dy = event.rawY - startRawY
                     if (abs(dx) > dp(4) || abs(dy) > dp(4)) moved = true
                     val currentOverlay = overlayView ?: return true
-                    val maxX = (resources.displayMetrics.widthPixels - currentOverlay.width).coerceAtLeast(0)
-                    val maxY = (resources.displayMetrics.heightPixels - currentOverlay.height).coerceAtLeast(0)
+                    // Use the physical display bounds rather than app-window metrics so the
+                    // overlay remains draggable across the full screen, including system areas.
+                    // Read them during the gesture to adapt after display rotation or resizing.
+                    val displayMetrics = DisplayMetrics()
+                    @Suppress("DEPRECATION")
+                    windowManager.defaultDisplay.getRealMetrics(displayMetrics)
+                    val maxX = (displayMetrics.widthPixels - currentOverlay.width).coerceAtLeast(0)
+                    val maxY = (displayMetrics.heightPixels - currentOverlay.height).coerceAtLeast(0)
                     params.x = (startX + dx.toInt()).coerceIn(0, maxX)
                     params.y = (startY + dy.toInt()).coerceIn(0, maxY)
                     try {
@@ -219,7 +226,10 @@ class CompanionOverlayService : Service() {
                     if (!moved) view.performClick()
                     return true
                 }
-                MotionEvent.ACTION_CANCEL -> return true
+                MotionEvent.ACTION_CANCEL -> {
+                    moved = false
+                    return true
+                }
             }
             return false
         }
