@@ -41,7 +41,7 @@ import com.mohai.app.presentation.companion.Companion3DScreen
 import com.mohai.app.presentation.companion.DraggableCompanion
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var companionVisible by remember { mutableStateOf(true) }
@@ -54,7 +54,11 @@ fun HomeScreen() {
         return
     }
     if (destination == "settings") {
-        SettingsScreen(repository = settingsRepository, onBack = { destination = "home" })
+        SettingsScreen(
+            repository = settingsRepository,
+            onBack = { destination = "home" },
+            onDarkThemeChanged = onDarkThemeChanged
+        )
         return
     }
     if (destination == "companion") {
@@ -113,14 +117,10 @@ fun HomeScreen() {
                         )
                         Spacer(Modifier.height(16.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Button(onClick = {
-                                destination = "chat"
-                            }) {
+                            Button(onClick = { destination = "chat" }) {
                                 Text("ابدأ محادثة")
                             }
-                            OutlinedButton(onClick = {
-                                destination = "settings"
-                            }) {
+                            OutlinedButton(onClick = { destination = "settings" }) {
                                 Text("إعدادات")
                             }
                         }
@@ -138,10 +138,7 @@ fun HomeScreen() {
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            "الروبوت العائم",
-                            style = MaterialTheme.typography.titleLarge
-                        )
+                        Text("الروبوت العائم", style = MaterialTheme.typography.titleLarge)
                         Text(
                             if (overlayPermission) {
                                 "إذن الظهور فوق التطبيقات متاح على هذا الجهاز."
@@ -217,7 +214,7 @@ fun HomeScreen() {
                 }
 
                 Text(
-                    text = "النسخة التأسيسية · 0.2.0",
+                    text = "النسخة التأسيسية · 0.3.0",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f)
                 )
@@ -225,9 +222,7 @@ fun HomeScreen() {
 
             DraggableCompanion(
                 visible = companionVisible,
-                onTap = {
-                    greeting = "أهلاً بك! 😊 أنا موهاي، سعيد بوجودك."
-                },
+                onTap = { greeting = "أهلاً بك! 😊 أنا موهاي، سعيد بوجودك." },
                 modifier = Modifier.fillMaxSize()
             )
         }
