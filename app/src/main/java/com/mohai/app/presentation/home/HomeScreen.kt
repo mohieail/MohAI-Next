@@ -53,7 +53,7 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
     val settingsRepository = remember { LocalSettingsRepository(context) }
 
     if (destination == "chat") {
-        ChatScreen(repository = chatRepository, onBack = { destination = "home" })
+        ChatScreen(repository = chatRepository, settingsRepository = settingsRepository, onBack = { destination = "home" })
         return
     }
     if (destination == "settings") {
