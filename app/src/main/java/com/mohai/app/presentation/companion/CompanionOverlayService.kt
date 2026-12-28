@@ -28,13 +28,12 @@ class CompanionOverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        showOverlay()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
-        } else if (overlayView == null) {
+        } else {
             showOverlay()
         }
         return START_NOT_STICKY
