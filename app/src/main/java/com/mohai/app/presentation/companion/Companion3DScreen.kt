@@ -1,13 +1,11 @@
 package com.mohai.app.presentation.companion
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -99,20 +97,22 @@ fun Companion3DScreen(onBack: () -> Unit) {
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .semantics { contentDescription = "خيارات حركات شخصية موهاي" },
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CompanionAnimation.entries.forEach { option ->
-                    if (animation == option) {
-                        Button(onClick = { animation = option }) {
-                            Text(option.arabicLabel)
-                        }
-                    } else {
-                        OutlinedButton(onClick = { animation = option }) {
-                            Text(option.arabicLabel)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(CompanionAnimation.entries.take(3), CompanionAnimation.entries.drop(3)).forEach { rowOptions ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowOptions.forEach { option ->
+                            if (animation == option) {
+                                Button(onClick = { animation = option }) {
+                                    Text(option.arabicLabel)
+                                }
+                            } else {
+                                OutlinedButton(onClick = { animation = option }) {
+                                    Text(option.arabicLabel)
+                                }
+                            }
                         }
                     }
                 }
