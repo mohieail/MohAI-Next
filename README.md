@@ -18,6 +18,10 @@ Android-first rebuild of MohAI. This is a clean project; the legacy repository r
 - Presentation/domain separation with database-independent repository contracts.
 - Arabic starter home screen.
 - Draggable in-app companion bubble with hide/show controls and tap greeting.
+- User-started Android system overlay with explicit special-access permission, drag support, and visible close control.
+- Local SQLite chat thread/message storage and local preferences storage; no account or network required.
+- Local chat and settings screens wired to the on-device repositories.
+- AI provider contract only; no provider is contacted and no API key is bundled.
 - Pure companion state reducer and unit tests for hide/show, drag, and wake phrase state.
 - Wake-phrase text matching for Arabic and English variants. This is not microphone listening.
 - Camera companion placement geometry and unit tests. This is not a live camera or AR implementation.
@@ -26,7 +30,7 @@ Android-first rebuild of MohAI. This is a clean project; the legacy repository r
 
 ## Planned product capabilities
 
-- System-wide floating companion overlay with Android permission flow.
+- Upgrade the overlay from its current prototype icon to the final 3D companion.
 - Opt-in wake phrase using on-device speech recognition where supported, with a visible foreground notification and stop control.
 - Real 3D character, skeletal animation, expressions, and speech synchronization.
 - Moments camera with in-app preview, on-device face/body tracking, and optional companion compositing.
@@ -55,4 +59,4 @@ Android-first rebuild of MohAI. This is a clean project; the legacy repository r
 
 ## Status
 
-Foundation scaffold in progress. Planned capabilities above are not represented as completed features.
+Foundation and first local services are implemented on develop. The system overlay and local screens still require CI and physical-device verification. AI provider integration, actual 3D rendering, microphone wake phrase, live Moments camera, accounts, and cloud sync remain incomplete.
