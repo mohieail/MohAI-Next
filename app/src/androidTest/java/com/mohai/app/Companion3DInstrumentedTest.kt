@@ -37,26 +37,8 @@ class Companion3DInstrumentedTest {
 
             val previewAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث")
             for (label in previewAnimations) {
-                var animation = device.wait(Until.findObject(By.text(label)), 1_000)
-                repeat(4) {
-                    if (animation == null) {
-                        val strip = device.wait(
-                            Until.findObject(By.desc("خيارات حركات شخصية موهاي")),
-                            2_000
-                        )
-                        assertNotNull("Animation strip should be accessible while seeking '$label'", strip)
-                        val bounds = strip.visibleBounds
-                        device.swipe(
-                            bounds.right - 12,
-                            bounds.centerY(),
-                            bounds.left + 12,
-                            bounds.centerY(),
-                            18
-                        )
-                        animation = device.wait(Until.findObject(By.text(label)), 1_000)
-                    }
-                }
-                assertNotNull("Animation option '$label' should be reachable", animation)
+                val animation = device.wait(Until.findObject(By.text(label)), 3_000)
+                assertNotNull("Animation option '$label' should be visible without scrolling", animation)
                 animation.click()
             }
 
@@ -99,26 +81,8 @@ class Companion3DInstrumentedTest {
 
             val floatingAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث")
             for (label in floatingAnimations) {
-                var animationButton = device.wait(Until.findObject(By.text(label)), 1_000)
-                repeat(4) {
-                    if (animationButton == null) {
-                        val strip = device.wait(
-                            Until.findObject(By.descContains("خيارات حركات الروبوت العائم")),
-                            2_000
-                        )
-                        assertNotNull("Floating animation strip should be accessible while seeking '$label'", strip)
-                        val bounds = strip.visibleBounds
-                        device.swipe(
-                            bounds.right - 8,
-                            bounds.centerY(),
-                            bounds.left + 8,
-                            bounds.centerY(),
-                            16
-                        )
-                        animationButton = device.wait(Until.findObject(By.text(label)), 1_000)
-                    }
-                }
-                assertNotNull("Floating animation '$label' should be reachable", animationButton)
+                val animationButton = device.wait(Until.findObject(By.text(label)), 3_000)
+                assertNotNull("Floating animation '$label' should be visible without scrolling", animationButton)
                 animationButton.click()
                 val activeAnimation = device.wait(
                     Until.findObject(By.descContains("حركة الروبوت الحالية: $label")),
