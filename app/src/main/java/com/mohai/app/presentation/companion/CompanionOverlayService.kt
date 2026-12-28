@@ -218,8 +218,8 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
         )
 
         val params = WindowManager.LayoutParams(
-            dp(184),
             dp(224),
+            dp(280),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
