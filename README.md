@@ -19,7 +19,8 @@ Android-first rebuild of MohAI. This is a clean project; the legacy repository r
 - Arabic starter home screen.
 - Draggable in-app companion bubble with hide/show controls and tap greeting.
 - User-started Android system overlay with explicit special-access permission, drag support, and visible close control.
-- Local SQLite chat thread/message storage and local preferences storage; no account or network required.
+- Local SQLite chat thread/message storage and local preferences storage; database work runs on an IO dispatcher, with input validation and transactional message writes.
+- The existing user-supplied rigged GLB model is packaged under `app/src/main/assets/models/`; the 3D renderer and animation playback are not wired yet.
 - Local chat and settings screens wired to the on-device repositories.
 - AI provider contract only; no provider is contacted and no API key is bundled.
 - Pure companion state reducer and unit tests for hide/show, drag, and wake phrase state.
@@ -30,7 +31,7 @@ Android-first rebuild of MohAI. This is a clean project; the legacy repository r
 
 ## Planned product capabilities
 
-- Upgrade the overlay from its current prototype icon to the final 3D companion.
+- Integrate the packaged rigged GLB model with a compatible renderer, then implement and verify Idle/Wave/Walk animation playback.
 - Opt-in wake phrase using on-device speech recognition where supported, with a visible foreground notification and stop control.
 - Real 3D character, skeletal animation, expressions, and speech synchronization.
 - Moments camera with in-app preview, on-device face/body tracking, and optional companion compositing.
