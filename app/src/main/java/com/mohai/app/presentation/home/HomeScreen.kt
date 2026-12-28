@@ -3,6 +3,7 @@ package com.mohai.app.presentation.home
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -164,9 +165,15 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
                             Button(
                                 modifier = Modifier.fillMaxWidth(),
                                 onClick = {
-                                    context.startService(
-                                        Intent(context, CompanionOverlayService::class.java)
+                                    val serviceIntent = Intent(
+                                        context,
+                                        CompanionOverlayService::class.java
                                     )
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                        context.startForegroundService(serviceIntent)
+                                    } else {
+                                        context.startService(serviceIntent)
+                                    }
                                 }
                             ) {
                                 Text("تشغيل الروبوت العائم")
