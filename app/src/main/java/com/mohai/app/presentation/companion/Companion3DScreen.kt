@@ -19,6 +19,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import android.opengl.EGLContext
 import android.util.Log
@@ -98,7 +100,9 @@ fun Companion3DScreen(onBack: () -> Unit) {
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .semantics { contentDescription = "خيارات حركات شخصية موهاي" },
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 CompanionAnimation.entries.forEach { option ->
