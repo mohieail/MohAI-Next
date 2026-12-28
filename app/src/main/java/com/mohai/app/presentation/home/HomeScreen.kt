@@ -37,6 +37,7 @@ import com.mohai.app.data.local.LocalSettingsRepository
 import com.mohai.app.presentation.chat.ChatScreen
 import com.mohai.app.presentation.settings.SettingsScreen
 import com.mohai.app.presentation.companion.CompanionOverlayService
+import com.mohai.app.presentation.companion.Companion3DScreen
 import com.mohai.app.presentation.companion.DraggableCompanion
 
 @Composable
@@ -54,6 +55,10 @@ fun HomeScreen() {
     }
     if (destination == "settings") {
         SettingsScreen(repository = settingsRepository, onBack = { destination = "home" })
+        return
+    }
+    if (destination == "companion") {
+        Companion3DScreen(onBack = { destination = "home" })
         return
     }
     var greeting by remember { mutableStateOf("مرحباً! أنا موهاي. اضغط عليّ لأتفاعل معك.") }
@@ -179,6 +184,12 @@ fun HomeScreen() {
                             ) {
                                 Text("إيقاف الروبوت العائم")
                             }
+                        }
+                        OutlinedButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { destination = "companion" }
+                        ) {
+                            Text("معاينة الشخصية ثلاثية الأبعاد")
                         }
                         Text(
                             "يمكنك إيقافه من هنا أو من علامة الإغلاق بجانبه. لا يستخدم الكاميرا أو الميكروفون.",
