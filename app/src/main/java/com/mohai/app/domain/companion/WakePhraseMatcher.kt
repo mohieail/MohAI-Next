@@ -5,7 +5,7 @@ package com.mohai.app.domain.companion
  * produces a candidate phrase. This does not access the microphone itself.
  */
 object WakePhraseMatcher {
-    private val acceptedPhrases = setOf("mohai", "موهاي", "مو هاي")
+    private val acceptedPhrases = setOf("mohai", "hey mohai", "يا موهاي", "موهاي", "مو هاي")
 
     fun matches(candidate: String): Boolean {
         val normalized = candidate
