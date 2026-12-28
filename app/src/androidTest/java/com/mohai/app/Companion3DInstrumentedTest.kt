@@ -39,7 +39,17 @@ class Companion3DInstrumentedTest {
 
             val animationLabels = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث")
             for (label in animationLabels) {
-                val action = device.wait(Until.findObject(By.text(label)), 10_000)
+                var action = device.wait(Until.findObject(By.text(label)), 1_000)
+                if (action == null) {
+                    // The animation row scrolls horizontally on narrow phone screens.
+                    repeat(3) {
+                        if (action == null) {
+                            device.swipe(device.displayWidth - 40, device.displayHeight - 115,
+                                40, device.displayHeight - 115, 24)
+                            action = device.wait(Until.findObject(By.text(label)), 1_000)
+                        }
+                    }
+                }
                 assertNotNull("Animation action was not visible: $label", action)
                 if (label == "ترحيب" || label == "مشي" || label == "رقص") {
                     action!!.click()

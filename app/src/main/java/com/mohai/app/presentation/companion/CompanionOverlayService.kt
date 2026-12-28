@@ -17,8 +17,12 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.widget.LinearLayout
+import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.ViewTreeLifecycleOwner
 import android.widget.Toast
 import com.mohai.app.MainActivity
 import kotlin.math.abs
@@ -27,7 +31,7 @@ import kotlin.math.abs
  * User-started system overlay. It does not access the camera or microphone.
  * The visible close control and the in-app stop button both stop this service.
  */
-class CompanionOverlayService : Service() {
+class CompanionOverlayService : LifecycleService() {
 
     private lateinit var windowManager: WindowManager
     private var overlayView: View? = null
@@ -117,56 +121,70 @@ class CompanionOverlayService : Service() {
             return
         }
 
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(dp(7), dp(5), dp(7), dp(5))
+        val container = FrameLayout(this).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(32).toFloat()
-                setColor(Color.rgb(32, 42, 61))
+                cornerRadius = dp(24).toFloat()
+                setColor(Color.rgb(18, 26, 42))
                 setStroke(dp(1), Color.rgb(105, 170, 255))
             }
+            clipToOutline = true
         }
 
-        val robot = TextView(this).apply {
-            text = "🤖"
-            textSize = 31f
+        val companionView = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            ViewTreeLifecycleOwner.set(this, this@CompanionOverlayService)
+            setContent { FloatingCompanion3DContent() }
+        }
+        container.addView(
+            companionView,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        val dragHandle = TextView(this).apply {
+            text = "⠿"
+            textSize = 22f
             gravity = Gravity.CENTER
-            contentDescription = "موهاي، اضغط للتفاعل واسحب لنقله"
-            isClickable = true
-            isFocusable = true
-            setPadding(dp(5), dp(2), dp(5), dp(2))
-            setOnClickListener {
-                val launchIntent = Intent(this@CompanionOverlayService, MainActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                }
-                startActivity(launchIntent)
+            setTextColor(Color.WHITE)
+            contentDescription = "اسحب لنقل الروبوت العائم"
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(Color.rgb(32, 42, 61))
             }
         }
-
         val close = TextView(this).apply {
             text = "×"
             textSize = 22f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             contentDescription = "إغلاق الروبوت العائم"
-            setPadding(dp(8), 0, dp(5), 0)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(Color.rgb(32, 42, 61))
+            }
             setOnClickListener { stopSelf() }
         }
-
         container.addView(
-            robot,
-            LinearLayout.LayoutParams(dp(54), dp(54))
+            dragHandle,
+            FrameLayout.LayoutParams(dp(34), dp(34), Gravity.TOP or Gravity.START).apply {
+                leftMargin = dp(5)
+                topMargin = dp(5)
+            }
         )
         container.addView(
             close,
-            LinearLayout.LayoutParams(dp(30), dp(54))
+            FrameLayout.LayoutParams(dp(34), dp(34), Gravity.TOP or Gravity.END).apply {
+                rightMargin = dp(5)
+                topMargin = dp(5)
+            }
         )
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            dp(184),
+            dp(224),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -177,7 +195,7 @@ class CompanionOverlayService : Service() {
             y = dp(180)
         }
 
-        robot.setOnTouchListener(DragTouchListener(params))
+        dragHandle.setOnTouchListener(DragTouchListener(params))
         try {
             windowManager.addView(container, params)
             overlayView = container
