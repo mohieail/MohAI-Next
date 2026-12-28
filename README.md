@@ -20,7 +20,7 @@ Android-first rebuild of MohAI. This is a clean project; the legacy repository r
 - Draggable in-app companion bubble with hide/show controls and tap greeting.
 - User-started Android system overlay with explicit special-access permission, drag support, and visible close control.
 - Local SQLite chat thread/message storage and local preferences storage; database work runs on an IO dispatcher, with input validation and transactional message writes.
-- The existing user-supplied rigged GLB model is packaged under `app/src/main/assets/models/`; the 3D renderer and animation playback are not wired yet.
+- The existing user-supplied rigged GLB model is packaged under `app/src/main/assets/models/` and loaded by a SceneView-based in-app 3D preview. The preview exposes the model's Idle, Wave, Walk, Dance, and Talk clips. The preview is not yet integrated into the system overlay.
 - Local chat and settings screens wired to the on-device repositories.
 - AI provider contract only; no provider is contacted and no API key is bundled.
 - Pure companion state reducer and unit tests for hide/show, drag, and wake phrase state.
@@ -31,7 +31,7 @@ Android-first rebuild of MohAI. This is a clean project; the legacy repository r
 
 ## Planned product capabilities
 
-- Integrate the packaged rigged GLB model with a compatible renderer, then implement and verify Idle/Wave/Walk animation playback.
+- Integrate the in-app 3D model renderer safely into the system overlay, including Android view/Compose lifecycle handling and device verification.
 - Opt-in wake phrase using on-device speech recognition where supported, with a visible foreground notification and stop control.
 - Real 3D character, skeletal animation, expressions, and speech synchronization.
 - Moments camera with in-app preview, on-device face/body tracking, and optional companion compositing.
@@ -60,4 +60,4 @@ Android-first rebuild of MohAI. This is a clean project; the legacy repository r
 
 ## Status
 
-Foundation and first local services are implemented on develop. The system overlay and local screens still require CI and physical-device verification. AI provider integration, actual 3D rendering, microphone wake phrase, live Moments camera, accounts, and cloud sync remain incomplete.
+Foundation, local repositories, local chat/settings screens, a draggable 2D system overlay, and an in-app SceneView 3D model preview are implemented on develop. CI run 58 passed unit tests, Android lint, and debug APK assembly; its `mohai-next-debug` artifact was uploaded. The APK and overlay/3D behavior still require installation and verification on a physical Android device. The 3D model is not yet running inside the system overlay. No AI provider is connected; microphone wake phrase, live Moments camera, accounts, and cloud sync remain incomplete.
