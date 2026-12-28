@@ -2,7 +2,6 @@ package com.mohai.app.presentation.companion
 
 import android.opengl.EGLContext
 import android.util.Log
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -90,17 +88,23 @@ fun FloatingCompanion3DContent() {
                     )
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().height(38.dp)
-                    .horizontalScroll(rememberScrollState())
+            Column(
+                modifier = Modifier.fillMaxWidth()
                     .semantics {
-                        contentDescription = "خيارات حركات الروبوت العائم. حركة الروبوت الحالية: " + animation.label
+                        contentDescription = "حركة الروبوت الحالية: " + animation.label
                     },
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                FloatingAnimation.entries.forEach { option ->
-                    OutlinedButton(onClick = { animation = option }) {
-                        Text(option.label, style = MaterialTheme.typography.labelSmall)
+                listOf(FloatingAnimation.entries.take(3), FloatingAnimation.entries.drop(3)).forEach { rowOptions ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        rowOptions.forEach { option ->
+                            OutlinedButton(onClick = { animation = option }) {
+                                Text(option.label, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
                     }
                 }
             }
