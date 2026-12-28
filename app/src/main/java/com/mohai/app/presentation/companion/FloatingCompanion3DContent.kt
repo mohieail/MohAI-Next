@@ -5,10 +5,11 @@ import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -19,6 +20,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -84,7 +87,7 @@ fun FloatingCompanion3DContent() {
                         autoAnimate = false,
                         animationName = animation.clipName,
                         animationLoop = true,
-                        scaleToUnits = 1.2f
+                        scaleToUnits = 2.0f
                     )
                 }
             }
@@ -98,18 +101,41 @@ fun FloatingCompanion3DContent() {
                 FloatingAnimation.entries.toList().chunked(2).forEach { rowOptions ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = if (rowOptions.size == 1) {
+                            Arrangement.Center
+                        } else {
+                            Arrangement.spacedBy(4.dp)
+                        }
                     ) {
                         rowOptions.forEach { option ->
-                            OutlinedButton(
-                                modifier = Modifier.weight(1f),
-                                onClick = { animation = option }
-                            ) {
-                                Text(option.label, style = MaterialTheme.typography.labelSmall)
+                            val buttonModifier = if (rowOptions.size == 1) {
+                                Modifier.fillMaxWidth(0.56f)
+                            } else {
+                                Modifier.weight(1f)
                             }
-                        }
-                        if (rowOptions.size == 1) {
-                            Spacer(modifier = Modifier.weight(1f))
+                            if (animation == option) {
+                                Button(
+                                    modifier = buttonModifier,
+                                    onClick = { animation = option },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF245B9B),
+                                        contentColor = Color.White
+                                    )
+                                ) {
+                                    Text(option.label, style = MaterialTheme.typography.labelMedium)
+                                }
+                            } else {
+                                OutlinedButton(
+                                    modifier = buttonModifier,
+                                    onClick = { animation = option },
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = Color.White
+                                    ),
+                                    border = BorderStroke(1.dp, Color(0xFF77B9FF))
+                                ) {
+                                    Text(option.label, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
                         }
                     }
                 }

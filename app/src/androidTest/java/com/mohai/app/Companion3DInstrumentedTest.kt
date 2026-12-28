@@ -185,7 +185,7 @@ class Companion3DInstrumentedTest {
             overlayLeft + (42f * density).roundToInt(),
             overlayTop + (42f * density).roundToInt(),
             overlayLeft + (216f * density).roundToInt(),
-            overlayTop + (158f * density).roundToInt()
+            overlayTop + (136f * density).roundToInt()
         )
         val screenshotFile = File.createTempFile("mohai-screen-", ".png", cacheDirectory)
         try {
