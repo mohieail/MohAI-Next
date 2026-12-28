@@ -13,6 +13,7 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.mohai.app.MainActivity
 import kotlin.math.abs
 
 /**
@@ -69,7 +70,10 @@ class CompanionOverlayService : Service() {
             isFocusable = true
             setPadding(dp(5), dp(2), dp(5), dp(2))
             setOnClickListener {
-                Toast.makeText(this@CompanionOverlayService, "أهلاً بك! أنا موهاي.", Toast.LENGTH_SHORT).show()
+                val launchIntent = Intent(this@CompanionOverlayService, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                }
+                startActivity(launchIntent)
             }
         }
 
