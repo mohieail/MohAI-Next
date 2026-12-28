@@ -90,7 +90,10 @@ fun FloatingCompanion3DContent() {
             }
             Row(
                 modifier = Modifier.fillMaxWidth().height(38.dp)
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalScroll(rememberScrollState())
+                    .semantics {
+                        contentDescription = "حركة الروبوت الحالية: " + animation.label
+                    },
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 FloatingAnimation.entries.forEach { option ->
