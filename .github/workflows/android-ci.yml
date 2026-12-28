@@ -59,16 +59,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: >-
-            if ./gradlew connectedDebugAndroidTest --no-daemon --info; then
-              test_status=0;
-            else
-              test_status=$?;
-            fi;
-            if [ "$test_status" -ne 0 ]; then
-              mkdir -p app/build/reports/androidTests/connected/debug;
-              adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt;
-              exit "$test_status";
-            fi
+            if ./gradlew connectedDebugAndroidTest --no-daemon --info; then test_status=0; else test_status=$?; fi; if [ "$test_status" -ne 0 ]; then mkdir -p app/build/reports/androidTests/connected/debug; adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt; exit "$test_status"; fi
 
       - name: Upload Android emulator test reports
         if: always()
