@@ -21,7 +21,14 @@ import android.widget.TextView
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import android.widget.Toast
 import com.mohai.app.MainActivity
 import kotlin.math.abs
@@ -30,14 +37,31 @@ import kotlin.math.abs
  * User-started system overlay. It does not access the camera or microphone.
  * The visible close control and the in-app stop button both stop this service.
  */
-class CompanionOverlayService : LifecycleService() {
+class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, ViewModelStoreOwner {
+
+    // A Service is a LifecycleOwner, but unlike ComponentActivity it does not
+    // expose SavedStateRegistryOwner or ViewModelStoreOwner. ComposeView requires
+    // all three owners in its View tree, including when hosted by WindowManager.
+    private val savedStateController by lazy(LazyThreadSafetyMode.NONE) {
+        SavedStateRegistryController.create(this)
+    }
+    private val overlayViewModelStore = ViewModelStore()
+
+    override val savedStateRegistry: SavedStateRegistry
+        get() = savedStateController.savedStateRegistry
+
+    override val viewModelStore: ViewModelStore
+        get() = overlayViewModelStore
 
     private lateinit var windowManager: WindowManager
     private var overlayView: View? = null
     private var overlayParams: WindowManager.LayoutParams? = null
 
     override fun onCreate() {
+        // Match ComponentActivity's SavedStateRegistry initialization order.
+        savedStateController.performAttach()
         super.onCreate()
+        savedStateController.performRestore(null)
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
     }
 
@@ -133,14 +157,18 @@ class CompanionOverlayService : LifecycleService() {
             clipToOutline = true
         }
 
-        // A WindowManager overlay has its own view tree and does not inherit the
-        // Activity's lifecycle owner. Attach the service owner to the root BEFORE
-        // adding ComposeView so Compose can resolve it during window attachment.
+        // WindowManager creates an independent View tree. A LifecycleService
+        // supplies only LifecycleOwner, so explicitly provide the SavedState and
+        // ViewModel owners ComposeView expects as well, before attaching the root.
         container.setViewTreeLifecycleOwner(this@CompanionOverlayService)
+        container.setViewTreeSavedStateRegistryOwner(this@CompanionOverlayService)
+        container.setViewTreeViewModelStoreOwner(this@CompanionOverlayService)
 
         val companionView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setViewTreeLifecycleOwner(this@CompanionOverlayService)
+            setViewTreeSavedStateRegistryOwner(this@CompanionOverlayService)
+            setViewTreeViewModelStoreOwner(this@CompanionOverlayService)
             setContent { FloatingCompanion3DContent() }
         }
         container.addView(
@@ -284,6 +312,7 @@ class CompanionOverlayService : LifecycleService() {
         }
         overlayView = null
         overlayParams = null
+        overlayViewModelStore.clear()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
