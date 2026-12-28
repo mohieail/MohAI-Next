@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
+import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -92,8 +93,10 @@ class Companion3DInstrumentedTest {
             val floatingAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث")
             val density = targetContext.resources.displayMetrics.density
             val evidenceDirectory = File(
-                requireNotNull(targetContext.getExternalFilesDir(null)),
-                "animation-evidence"
+                requireNotNull(targetContext.externalMediaDirs.firstOrNull()) {
+                    "Android additional test output directory is unavailable"
+                },
+                "additional_test_output/animation-evidence"
             )
             assertTrue("Animation evidence directory should be creatable", evidenceDirectory.mkdirs() || evidenceDirectory.isDirectory)
 
@@ -121,6 +124,11 @@ class Companion3DInstrumentedTest {
 
                 val changedPixels = countChangedPixels(firstFrame, secondFrame)
                 val requiredPixels = maxOf(16, firstFrame.width * firstFrame.height / 5_000)
+                Log.i(
+                    "MohAIAnimation",
+                    "clip=$label changedPixels=$changedPixels requiredPixels=$requiredPixels " +
+                        "frame=${firstFrame.width}x${firstFrame.height}"
+                )
                 firstFrame.recycle()
                 secondFrame.recycle()
                 assertTrue(
