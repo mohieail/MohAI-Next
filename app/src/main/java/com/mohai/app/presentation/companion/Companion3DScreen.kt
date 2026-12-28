@@ -20,8 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import android.opengl.EGLContext
+import android.util.Log
+import com.google.android.filament.Engine
 import io.github.sceneview.SceneView
 import io.github.sceneview.rememberModelInstance
+import io.github.sceneview.rememberEngine
 
 private enum class CompanionAnimation(val clipName: String, val arabicLabel: String) {
     IDLE("Idle", "هدوء"),
@@ -33,6 +37,25 @@ private enum class CompanionAnimation(val clipName: String, val arabicLabel: Str
 
 @Composable
 fun Companion3DScreen(onBack: () -> Unit) {
+    // Vulkan avoids the OpenGL uniform-vector ceiling that crashed the rigged avatar
+    // on the Android emulator's SwiftShader driver. Keep OpenGL as a compatibility
+    // fallback for devices that cannot initialize Vulkan.
+    val engineCreator = remember {
+        { sharedContext: EGLContext ->
+            try {
+                Engine.create(Engine.Backend.VULKAN).also {
+                    Log.i("MohAI3D", "Filament renderer initialized with Vulkan")
+                }
+            } catch (failure: RuntimeException) {
+                Log.w("MohAI3D", "Vulkan is unavailable; falling back to OpenGL", failure)
+                Engine.create(sharedContext)
+            } catch (failure: LinkageError) {
+                Log.w("MohAI3D", "Vulkan libraries are unavailable; falling back to OpenGL", failure)
+                Engine.create(sharedContext)
+            }
+        }
+    }
+    val engine = rememberEngine(engineCreator = engineCreator)
     var animation by remember { mutableStateOf(CompanionAnimation.IDLE) }
 
     Surface(
@@ -57,6 +80,7 @@ fun Companion3DScreen(onBack: () -> Unit) {
             )
 
             SceneView(
+                engine = engine,
                 modifier = Modifier.fillMaxWidth().weight(1f)
             ) {
                 rememberModelInstance(
