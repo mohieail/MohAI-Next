@@ -88,6 +88,12 @@ class Companion3DInstrumentedTest {
             )
             assertNotNull("Floating overlay drag handle should appear", dragHandle)
 
+            val loadedModel = device.wait(
+                Until.findObject(By.desc("تم تحميل شخصية موهاي ثلاثية الأبعاد")),
+                15_000
+            )
+            assertNotNull("Rigged GLB model should load inside the floating overlay", loadedModel)
+
             val before = dragHandle.visibleBounds
             device.swipe(
                 before.centerX(),
