@@ -94,7 +94,7 @@ fun FloatingCompanion3DContent() {
                 modifier = Modifier.fillMaxWidth().height(38.dp)
                     .horizontalScroll(rememberScrollState())
                     .semantics {
-                        contentDescription = "حركة الروبوت الحالية: " + animation.label
+                        contentDescription = "خيارات حركات الروبوت العائم. حركة الروبوت الحالية: " + animation.label
                     },
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
