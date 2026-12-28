@@ -32,6 +32,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.mohai.app.data.local.LocalChatRepository
+import com.mohai.app.data.local.LocalSettingsRepository
+import com.mohai.app.presentation.chat.ChatScreen
+import com.mohai.app.presentation.settings.SettingsScreen
 import com.mohai.app.presentation.companion.CompanionOverlayService
 import com.mohai.app.presentation.companion.DraggableCompanion
 
@@ -40,6 +44,18 @@ fun HomeScreen() {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var companionVisible by remember { mutableStateOf(true) }
+    var destination by remember { mutableStateOf("home") }
+    val chatRepository = remember { LocalChatRepository(context) }
+    val settingsRepository = remember { LocalSettingsRepository(context) }
+
+    if (destination == "chat") {
+        ChatScreen(repository = chatRepository, onBack = { destination = "home" })
+        return
+    }
+    if (destination == "settings") {
+        SettingsScreen(repository = settingsRepository, onBack = { destination = "home" })
+        return
+    }
     var greeting by remember { mutableStateOf("مرحباً! أنا موهاي. اضغط عليّ لأتفاعل معك.") }
     var overlayPermission by remember {
         mutableStateOf(Settings.canDrawOverlays(context))
@@ -93,12 +109,12 @@ fun HomeScreen() {
                         Spacer(Modifier.height(16.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Button(onClick = {
-                                greeting = "أنا جاهز للمحادثة. سيتم ربط المساعد الذكي في المرحلة التالية."
+                                destination = "chat"
                             }) {
                                 Text("ابدأ محادثة")
                             }
                             OutlinedButton(onClick = {
-                                greeting = "ستجد تخصيص الروبوت والصوت والخصوصية ضمن الإعدادات القادمة."
+                                destination = "settings"
                             }) {
                                 Text("إعدادات")
                             }
