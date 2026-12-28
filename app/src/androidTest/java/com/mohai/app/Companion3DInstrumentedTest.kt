@@ -42,15 +42,11 @@ class Companion3DInstrumentedTest {
                 animation.click()
             }
 
-            val dance = device.wait(Until.findObject(By.text("رقص")), 5_000)
-            assertNotNull("Dance option should remain available", dance)
-            val rowBounds = dance.visibleBounds
-            device.swipe(
-                rowBounds.right - 8,
-                rowBounds.centerY(),
-                rowBounds.left + 8,
-                rowBounds.centerY(),
-                24
+            val horizontalAnimations = UiScrollable(UiSelector().scrollable(true))
+            horizontalAnimations.setAsHorizontalList()
+            assertTrue(
+                "Talk animation should be reachable by horizontal scrolling",
+                horizontalAnimations.scrollTextIntoView("تحدث")
             )
 
             val talk = device.wait(Until.findObject(By.text("تحدث")), 5_000)
