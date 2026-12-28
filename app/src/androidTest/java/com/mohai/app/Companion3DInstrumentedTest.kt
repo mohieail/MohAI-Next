@@ -37,9 +37,19 @@ class Companion3DInstrumentedTest {
                 animation.click()
             }
 
-            // The final option may be outside the horizontal animation strip.
-            val swipeY = device.displayHeight - 140
-            device.swipe(device.displayWidth - 40, swipeY, 40, swipeY, 24)
+            // Swipe within the actual animation row instead of assuming a fixed
+            // screen Y coordinate, which varies across emulator/device sizes.
+            val dance = device.wait(Until.findObject(By.text("رقص")), 5_000)
+            assertNotNull("Dance option should remain available", dance)
+            val rowBounds = dance.visibleBounds
+            device.swipe(
+                rowBounds.right - 8,
+                rowBounds.centerY(),
+                rowBounds.left + 8,
+                rowBounds.centerY(),
+                24
+            )
+
             val talk = device.wait(Until.findObject(By.text("تحدث")), 5_000)
             assertNotNull("Talk animation option should be reachable by horizontal scroll", talk)
             talk.click()
