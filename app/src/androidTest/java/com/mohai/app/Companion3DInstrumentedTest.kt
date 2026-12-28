@@ -6,7 +6,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class Companion3DInstrumentedTest {
@@ -54,7 +53,7 @@ class Companion3DInstrumentedTest {
             assertNotNull("Talk animation option should be reachable by horizontal scroll", talk)
             talk.click()
 
-            assertEquals("MohAI activity should remain resumed", ActivityScenario.State.RESUMED, scenario.state)
+            assertNotNull("3D companion screen should remain open after selecting Talk", device.findObject(By.text("شخصية موهاي ثلاثية الأبعاد")))
         }
     }
 }
