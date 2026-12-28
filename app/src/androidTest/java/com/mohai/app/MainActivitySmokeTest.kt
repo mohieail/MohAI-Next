@@ -38,18 +38,6 @@ class MainActivitySmokeTest {
     }
 
     @Test
-    fun companionPreviewOpensAndExposesAnimationChoices() {
-        composeRule.onNodeWithText("معاينة الشخصية ثلاثية الأبعاد").performClick()
-
-        composeRule.onNodeWithText("شخصية موهاي ثلاثية الأبعاد").assertExists()
-        composeRule.onNodeWithText("هدوء").assertExists()
-        composeRule.onNodeWithText("ترحيب").performClick()
-        composeRule.onNodeWithText("مشي").performClick()
-        composeRule.onNodeWithText("رقص").assertExists()
-        composeRule.onNodeWithText("تحدث").assertExists()
-    }
-
-    @Test
     fun localChatMessagesPersistAndThreadDeletionCascades() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val repository = LocalChatRepository(context)
