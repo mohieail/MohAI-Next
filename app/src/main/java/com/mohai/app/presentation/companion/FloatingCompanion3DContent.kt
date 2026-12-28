@@ -15,11 +15,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.google.android.filament.Engine
 import io.github.sceneview.SceneView
@@ -51,14 +54,31 @@ fun FloatingCompanion3DContent() {
     }
     val engine = rememberEngine(engineCreator = engineCreator)
     var animation by remember { mutableStateOf(FloatingAnimation.IDLE) }
+    var modelLoaded by remember { mutableStateOf(false) }
 
     MaterialTheme {
         Column(
             modifier = Modifier.fillMaxSize().padding(top = 40.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            SceneView(engine = engine, modifier = Modifier.fillMaxWidth().weight(1f)) {
+            SceneView(
+                engine = engine,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .semantics {
+                        contentDescription = if (modelLoaded) {
+                            "تم تحميل شخصية موهاي ثلاثية الأبعاد"
+                        } else {
+                            "جاري تحميل شخصية موهاي ثلاثية الأبعاد"
+                        }
+                    }
+            ) {
                 rememberModelInstance(modelLoader, "models/mohai-main-rigged.glb")?.let { instance ->
+                    LaunchedEffect(instance) {
+                        modelLoaded = true
+                        Log.i("MohAI3D", "Floating rigged GLB model loaded successfully")
+                    }
                     ModelNode(
                         modelInstance = instance,
                         autoAnimate = false,
