@@ -133,6 +133,11 @@ class CompanionOverlayService : LifecycleService() {
             clipToOutline = true
         }
 
+        // A WindowManager overlay has its own view tree and does not inherit the
+        // Activity's lifecycle owner. Attach the service owner to the root BEFORE
+        // adding ComposeView so Compose can resolve it during window attachment.
+        container.setViewTreeLifecycleOwner(this@CompanionOverlayService)
+
         val companionView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setViewTreeLifecycleOwner(this@CompanionOverlayService)
