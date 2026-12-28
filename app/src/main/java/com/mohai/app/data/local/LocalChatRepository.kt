@@ -50,13 +50,23 @@ class LocalChatRepository(context: Context) : ChatRepository {
             put("title", thread.title)
             put("updated_at", thread.updatedAtEpochMillis)
         }
-        val rowId = helper.writableDatabase.insertWithOnConflict(
-            ChatDatabase.TABLE_THREADS,
-            null,
-            values,
-            SQLiteDatabase.CONFLICT_REPLACE
-        )
-        check(rowId != -1L) { "Unable to save chat thread" }
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            val updated = db.update(
+                ChatDatabase.TABLE_THREADS,
+                values,
+                "id = ?",
+                arrayOf(thread.id)
+            )
+            if (updated == 0) {
+                val rowId = db.insertOrThrow(ChatDatabase.TABLE_THREADS, null, values)
+                check(rowId != -1L) { "Unable to save chat thread" }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     override suspend fun deleteThread(threadId: String) = withContext(Dispatchers.IO) {
