@@ -94,6 +94,24 @@ class Companion3DInstrumentedTest {
             )
             assertNotNull("Rigged GLB model should load inside the floating overlay", loadedModel)
 
+            val floatingAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث")
+            for (label in floatingAnimations) {
+                val animationButton = device.wait(
+                    Until.findObject(By.text(label)),
+                    5_000
+                )
+                assertNotNull("Floating animation '$label' should be available", animationButton)
+                animationButton.click()
+                val activeAnimation = device.wait(
+                    Until.findObject(By.desc("حركة الروبوت الحالية: $label")),
+                    5_000
+                )
+                assertNotNull(
+                    "Floating model should switch to the '$label' animation state",
+                    activeAnimation
+                )
+            }
+
             val before = dragHandle.visibleBounds
             device.swipe(
                 before.centerX(),
