@@ -238,6 +238,7 @@ class CompanionOverlayService : Service() {
         }
         overlayView = null
         overlayParams = null
+        stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
 
