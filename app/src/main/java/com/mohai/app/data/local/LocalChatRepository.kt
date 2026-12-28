@@ -1,0 +1,148 @@
+package com.mohai.app.data.local
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import com.mohai.app.domain.chat.ChatRepository
+import com.mohai.app.domain.chat.ChatThread
+
+data class StoredChatMessage(
+    val id: String,
+    val threadId: String,
+    val role: String,
+    val content: String,
+    val createdAtEpochMillis: Long
+)
+
+/**
+ * Private, on-device chat storage. No network access and no account required.
+ * Call repository methods from a background dispatcher when used by the UI.
+ */
+class LocalChatRepository(context: Context) : ChatRepository {
+    private val helper = ChatDatabase(context.applicationContext)
+
+    override suspend fun getThreads(): List<ChatThread> {
+        val result = mutableListOf<ChatThread>()
+        helper.readableDatabase.query(
+            ChatDatabase.TABLE_THREADS,
+            arrayOf("id", "title", "updated_at"),
+            null, null, null, null, "updated_at DESC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += ChatThread(
+                    id = cursor.getString(0),
+                    title = cursor.getString(1),
+                    updatedAtEpochMillis = cursor.getLong(2)
+                )
+            }
+        }
+        return result
+    }
+
+    override suspend fun saveThread(thread: ChatThread) {
+        val values = ContentValues().apply {
+            put("id", thread.id)
+            put("title", thread.title)
+            put("updated_at", thread.updatedAtEpochMillis)
+        }
+        helper.writableDatabase.insertWithOnConflict(
+            ChatDatabase.TABLE_THREADS,
+            null,
+            values,
+            SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    override suspend fun deleteThread(threadId: String) {
+        helper.writableDatabase.delete(
+            ChatDatabase.TABLE_THREADS,
+            "id = ?",
+            arrayOf(threadId)
+        )
+    }
+
+    suspend fun addMessage(message: StoredChatMessage) {
+        val values = ContentValues().apply {
+            put("id", message.id)
+            put("thread_id", message.threadId)
+            put("role", message.role)
+            put("content", message.content)
+            put("created_at", message.createdAtEpochMillis)
+        }
+        helper.writableDatabase.insertWithOnConflict(
+            ChatDatabase.TABLE_MESSAGES,
+            null,
+            values,
+            SQLiteDatabase.CONFLICT_REPLACE
+        )
+        helper.writableDatabase.execSQL(
+            "UPDATE ${ChatDatabase.TABLE_THREADS} SET updated_at = ? WHERE id = ?",
+            arrayOf(message.createdAtEpochMillis, message.threadId)
+        )
+    }
+
+    suspend fun getMessages(threadId: String): List<StoredChatMessage> {
+        val result = mutableListOf<StoredChatMessage>()
+        helper.readableDatabase.query(
+            ChatDatabase.TABLE_MESSAGES,
+            arrayOf("id", "thread_id", "role", "content", "created_at"),
+            "thread_id = ?",
+            arrayOf(threadId),
+            null,
+            null,
+            "created_at ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += StoredChatMessage(
+                    id = cursor.getString(0),
+                    threadId = cursor.getString(1),
+                    role = cursor.getString(2),
+                    content = cursor.getString(3),
+                    createdAtEpochMillis = cursor.getLong(4)
+                )
+            }
+        }
+        return result
+    }
+
+    fun close() = helper.close()
+
+    private class ChatDatabase(context: Context) :
+        SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
+        override fun onCreate(db: SQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE $TABLE_THREADS (" +
+                    "id TEXT PRIMARY KEY NOT NULL, " +
+                    "title TEXT NOT NULL, " +
+                    "updated_at INTEGER NOT NULL)"
+            )
+            db.execSQL(
+                "CREATE TABLE $TABLE_MESSAGES (" +
+                    "id TEXT PRIMARY KEY NOT NULL, " +
+                    "thread_id TEXT NOT NULL, " +
+                    "role TEXT NOT NULL, " +
+                    "content TEXT NOT NULL, " +
+                    "created_at INTEGER NOT NULL, " +
+                    "FOREIGN KEY(thread_id) REFERENCES $TABLE_THREADS(id) ON DELETE CASCADE)"
+            )
+            db.execSQL("CREATE INDEX idx_messages_thread_time ON $TABLE_MESSAGES(thread_id, created_at)")
+        }
+
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            // Future schema changes must use explicit, data-preserving migrations.
+        }
+
+        override fun onConfigure(db: SQLiteDatabase) {
+            super.onConfigure(db)
+            db.setForeignKeyConstraintsEnabled(true)
+        }
+
+        companion object {
+            private const val DATABASE_NAME = "mohai_local.db"
+            private const val DATABASE_VERSION = 1
+            const val TABLE_THREADS = "chat_threads"
+            const val TABLE_MESSAGES = "chat_messages"
+        }
+    }
+}
