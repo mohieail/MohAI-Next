@@ -5,10 +5,11 @@ import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -95,15 +96,21 @@ fun FloatingCompanion3DContent() {
                     },
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                listOf(FloatingAnimation.entries.take(3), FloatingAnimation.entries.drop(3)).forEach { rowOptions ->
+                FloatingAnimation.entries.toList().chunked(2).forEach { rowOptions ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         rowOptions.forEach { option ->
-                            OutlinedButton(onClick = { animation = option }) {
+                            OutlinedButton(
+                                modifier = Modifier.weight(1f),
+                                onClick = { animation = option }
+                            ) {
                                 Text(option.label, style = MaterialTheme.typography.labelSmall)
                             }
+                        }
+                        if (rowOptions.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
