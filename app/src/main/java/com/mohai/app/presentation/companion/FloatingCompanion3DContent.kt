@@ -58,7 +58,16 @@ fun FloatingCompanion3DContent() {
 
     MaterialTheme {
         Column(
-            modifier = Modifier.fillMaxSize().padding(top = 40.dp, bottom = 4.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 40.dp, bottom = 4.dp)
+                .semantics {
+                    contentDescription = if (modelLoaded) {
+                        "تم تحميل شخصية موهاي ثلاثية الأبعاد"
+                    } else {
+                        "جاري تحميل شخصية موهاي ثلاثية الأبعاد"
+                    }
+                },
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             SceneView(
@@ -66,13 +75,6 @@ fun FloatingCompanion3DContent() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .semantics {
-                        contentDescription = if (modelLoaded) {
-                            "تم تحميل شخصية موهاي ثلاثية الأبعاد"
-                        } else {
-                            "جاري تحميل شخصية موهاي ثلاثية الأبعاد"
-                        }
-                    }
             ) {
                 rememberModelInstance(modelLoader, "models/mohai-main-rigged.glb")?.let { instance ->
                     LaunchedEffect(instance) {
