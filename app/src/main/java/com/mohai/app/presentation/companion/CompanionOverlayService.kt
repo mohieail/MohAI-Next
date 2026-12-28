@@ -20,6 +20,8 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -34,6 +36,39 @@ import com.mohai.app.MainActivity
 import kotlin.math.abs
 
 /**
+ * SceneView pauses its render loop unless its LifecycleOwner is RESUMED.
+ * A Service lifecycle only reaches STARTED, so the overlay needs its own
+ * visible-window lifecycle while the system overlay is attached.
+ */
+private class OverlayWindowLifecycleOwner : androidx.lifecycle.LifecycleOwner {
+    override val lifecycle = LifecycleRegistry(this)
+
+    fun moveToResumed() {
+        if (lifecycle.currentState == Lifecycle.State.INITIALIZED) {
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        }
+        if (lifecycle.currentState == Lifecycle.State.CREATED) {
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
+        }
+        if (lifecycle.currentState == Lifecycle.State.STARTED) {
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        }
+    }
+
+    fun moveToDestroyed() {
+        if (lifecycle.currentState == Lifecycle.State.RESUMED) {
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+        }
+        if (lifecycle.currentState == Lifecycle.State.STARTED) {
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+        }
+        if (lifecycle.currentState == Lifecycle.State.CREATED) {
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+        }
+    }
+}
+
+/**
  * User-started system overlay. It does not access the camera or microphone.
  * The visible close control and the in-app stop button both stop this service.
  */
@@ -46,6 +81,7 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
         SavedStateRegistryController.create(this)
     }
     private val overlayViewModelStore = ViewModelStore()
+    private val overlayLifecycleOwner = OverlayWindowLifecycleOwner()
 
     override val savedStateRegistry: SavedStateRegistry
         get() = savedStateController.savedStateRegistry
@@ -160,13 +196,13 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
         // WindowManager creates an independent View tree. A LifecycleService
         // supplies only LifecycleOwner, so explicitly provide the SavedState and
         // ViewModel owners ComposeView expects as well, before attaching the root.
-        container.setViewTreeLifecycleOwner(this@CompanionOverlayService)
+        container.setViewTreeLifecycleOwner(overlayLifecycleOwner)
         container.setViewTreeSavedStateRegistryOwner(this@CompanionOverlayService)
         container.setViewTreeViewModelStoreOwner(this@CompanionOverlayService)
 
         val companionView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            setViewTreeLifecycleOwner(this@CompanionOverlayService)
+            setViewTreeLifecycleOwner(overlayLifecycleOwner)
             setViewTreeSavedStateRegistryOwner(this@CompanionOverlayService)
             setViewTreeViewModelStoreOwner(this@CompanionOverlayService)
             setContent { FloatingCompanion3DContent() }
@@ -233,6 +269,7 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
         dragHandle.setOnTouchListener(DragTouchListener(params))
         try {
             windowManager.addView(container, params)
+            overlayLifecycleOwner.moveToResumed()
             overlayView = container
             overlayParams = params
         } catch (_: SecurityException) {
@@ -303,6 +340,7 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
         (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
+        overlayLifecycleOwner.moveToDestroyed()
         overlayView?.let { view ->
             try {
                 windowManager.removeView(view)
