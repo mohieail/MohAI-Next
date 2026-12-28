@@ -8,6 +8,8 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class GeminiApiException(val httpStatus: Int?, message: String) : Exception(message)
 
@@ -18,7 +20,7 @@ class GeminiFreeTierChatService(
     override suspend fun reply(
         messages: List<AiConversationMessage>,
         modelId: String
-    ): Result<String> = runCatching {
+    ): Result<String> = withContext(Dispatchers.IO) {\n        runCatching {
         require(modelId == MODEL_ID) { "اختيار النموذج غير مسموح." }
         val apiKey = apiKeyProvider()
         require(apiKey.isNotBlank()) { "أدخل مفتاح Gemini من الإعدادات." }
