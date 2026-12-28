@@ -28,8 +28,11 @@ import androidx.compose.ui.unit.dp
 import com.mohai.app.data.local.LocalChatRepository
 import com.mohai.app.data.local.StoredChatMessage
 import com.mohai.app.domain.chat.ChatThread
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
+
+private const val MAX_MESSAGE_LENGTH = 20_000
 
 @Composable
 fun ChatScreen(
@@ -40,15 +43,26 @@ fun ChatScreen(
     val messages = remember { mutableStateListOf<StoredChatMessage>() }
     var draft by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
+    var saving by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
     val threadId = remember { "local-default" }
 
     LaunchedEffect(repository) {
-        repository.saveThread(
-            ChatThread(threadId, "محادثة MohAI", System.currentTimeMillis())
-        )
-        messages.clear()
-        messages.addAll(repository.getMessages(threadId))
-        loading = false
+        loading = true
+        errorMessage = null
+        try {
+            repository.saveThread(
+                ChatThread(threadId, "محادثة MohAI", System.currentTimeMillis())
+            )
+            val storedMessages = repository.getMessages(threadId)
+            messages.clear()
+            messages.addAll(storedMessages)
+        } catch (exception: Exception) {
+            if (exception is CancellationException) throw exception
+            errorMessage = "تعذر تحميل المحادثة المحلية. أعد فتح الشاشة وحاول مرة أخرى."
+        } finally {
+            loading = false
+        }
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -62,7 +76,7 @@ fun ChatScreen(
             }
             Card(Modifier.fillMaxWidth()) {
                 Text(
-                    "المحادثة المحلية جاهزة. لم يتم ربط مزود ذكاء اصطناعي بعد؛ لن نرسل رسائلك إلى أي خدمة خارجية.",
+                    "المحادثة محلية على هذا الجهاز. لم يتم ربط مزود ذكاء اصطناعي بعد، ولن نرسل رسائلك إلى أي خدمة خارجية.",
                     Modifier.padding(12.dp),
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -84,33 +98,63 @@ fun ChatScreen(
                 }
                 if (loading) item { Text("جارٍ تحميل المحادثة…") }
             }
+
+            errorMessage?.let { message ->
+                Text(
+                    message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
             OutlinedTextField(
                 value = draft,
-                onValueChange = { draft = it },
+                onValueChange = {
+                    if (it.length <= MAX_MESSAGE_LENGTH) {
+                        draft = it
+                        errorMessage = null
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("اكتب رسالتك") },
-                maxLines = 4
+                label = { Text("اكتب رسالة لحفظها محلياً") },
+                supportingText = { Text("${draft.length}/${MAX_MESSAGE_LENGTH}") },
+                maxLines = 4,
+                enabled = !loading && !saving
             )
             Button(
                 modifier = Modifier.fillMaxWidth(),
-                enabled = draft.isNotBlank() && !loading,
+                enabled = draft.isNotBlank() &&
+                    draft.length <= MAX_MESSAGE_LENGTH &&
+                    !loading &&
+                    !saving,
                 onClick = {
                     val content = draft.trim()
-                    draft = ""
-                    val message = StoredChatMessage(
-                        UUID.randomUUID().toString(),
-                        threadId,
-                        "user",
-                        content,
-                        System.currentTimeMillis()
-                    )
-                    messages.add(message)
-                    scope.launch {
-                        repository.addMessage(message)
+                    if (content.isNotEmpty() && !saving) {
+                        val message = StoredChatMessage(
+                            UUID.randomUUID().toString(),
+                            threadId,
+                            "user",
+                            content,
+                            System.currentTimeMillis()
+                        )
+                        saving = true
+                        errorMessage = null
+                        scope.launch {
+                            try {
+                                repository.addMessage(message)
+                                messages.add(message)
+                                draft = ""
+                            } catch (exception: Exception) {
+                                if (exception is CancellationException) throw exception
+                                errorMessage = "لم تُحفظ الرسالة. بقي النص في الحقل؛ حاول مجدداً."
+                            } finally {
+                                saving = false
+                            }
+                        }
                     }
                 }
             ) {
-                Text("حفظ الرسالة")
+                Text(if (saving) "جارٍ الحفظ…" else "حفظ الرسالة")
             }
         }
     }
