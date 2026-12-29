@@ -90,7 +90,13 @@ class Companion3DInstrumentedTest {
             )
             assertNotNull("Rigged GLB model should load inside the floating overlay", loadedModel)
 
-            val floatingAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث")
+            val floatingAnimations = listOf(
+                "هدوء" to "Idle",
+                "ترحيب" to "Wave",
+                "مشي" to "Walk",
+                "رقص" to "Dance",
+                "تحدث" to "Talk"
+            )
             val density = targetContext.resources.displayMetrics.density
             val evidenceDirectory = File(
                 requireNotNull(targetContext.externalMediaDirs.firstOrNull()) {
@@ -100,19 +106,19 @@ class Companion3DInstrumentedTest {
             )
             assertTrue("Animation evidence directory should be creatable", evidenceDirectory.mkdirs() || evidenceDirectory.isDirectory)
 
-            for ((index, label) in floatingAnimations.withIndex()) {
+            for ((index, animation) in floatingAnimations.withIndex()) {
+                val (label, clipName) = animation
                 val animationButton = device.wait(Until.findObject(By.text(label)), 3_000)
                 assertNotNull("Floating animation '$label' should be visible without scrolling", animationButton)
                 animationButton.click()
                 device.waitForIdle()
                 Thread.sleep(200)
-                val activeAnimation = device.wait(
-                    Until.findObject(By.descContains("حركة الروبوت الحالية: $label")),
-                    8_000
-                )
-                assertNotNull(
-                    "Floating model should switch to the '$label' animation state",
-                    activeAnimation
+                // Compose accessibility nodes inside TYPE_APPLICATION_OVERLAY are not
+                // consistently exposed to UiAutomator. Verify the renderer's own state log
+                // instead of treating a missing accessibility node as a failed animation.
+                assertTrue(
+                    "Floating model should switch to the '$label' ($clipName) animation state",
+                    waitForAnimationState(device, clipName)
                 )
 
                 // A semantic label alone does not prove that Filament presented moving frames.
@@ -173,6 +179,17 @@ class Companion3DInstrumentedTest {
             )
             assertTrue("Floating overlay should be removed after close", removed)
         }
+    }
+
+    private fun waitForAnimationState(device: UiDevice, clipName: String, timeoutMs: Long = 8_000): Boolean {
+        val expected = "Floating animation state: $clipName"
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val rendererLog = device.executeShellCommand("logcat -d -s MohAI3D:I")
+            if (rendererLog.lineSequence().any { it.contains(expected) }) return true
+            Thread.sleep(150)
+        }
+        return false
     }
 
     private fun captureAvatarFrame(
