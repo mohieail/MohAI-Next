@@ -15,11 +15,12 @@ doc=json.loads(raw[20:20+json_len])
 nodes=doc.get("nodes",[])
 node_names={n.get("name") for n in nodes}
 required={
- "Hips","Spine","Chest","Neck","Head",
+ "Hips","Spine","Chest","Neck","Head","Jaw",
  "LeftShoulder","RightShoulder","LeftUpperArm","RightUpperArm",
  "LeftForearm","RightForearm","LeftHand","RightHand",
  "LeftUpperLeg","RightUpperLeg","LeftLowerLeg","RightLowerLeg",
- "LeftAnkle","RightAnkle"
+ "LeftAnkle","RightAnkle","LeftFoot","RightFoot","LeftToe","RightToe",
+ "LeftThumb","LeftIndex","LeftMiddle","RightThumb","RightIndex","RightMiddle"
 }
 missing=required-node_names
 if missing: raise SystemExit("FAIL: missing rig bones: "+", ".join(sorted(missing)))
