@@ -9,6 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import android.view.View
+import android.view.ViewGroup
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -62,16 +65,22 @@ class CharacterPackImportInstrumentedTest {
             assertTrue("Imported GLB must have content", modelFile.length() > 20L)
             assertTrue(repository.load().profiles.any { it.id == characterId })
 
-            composeRule.setContent {
-                var rendered by remember { mutableStateOf(false) }
-                val path = imported.modelAssetPath
-                SceneView(modifier = Modifier.fillMaxSize()) {
-                    rememberModelInstance(modelLoader, path)?.let { instance ->
-                        LaunchedEffect(instance) { rendered = true }
-                        ModelNode(modelInstance = instance, scaleToUnits = 1f)
+            // MainActivity already owns a Compose root. Reuse that root rather than
+            // asking AndroidComposeTestRule to install a second Activity content view.
+            composeRule.runOnUiThread {
+                val composeView = findComposeView(composeRule.activity.window.decorView)
+                    ?: error("MainActivity ComposeView was not found")
+                composeView.setContent {
+                    var rendered by remember { mutableStateOf(false) }
+                    val path = imported.modelAssetPath
+                    SceneView(modifier = Modifier.fillMaxSize()) {
+                        rememberModelInstance(modelLoader, path)?.let { instance ->
+                            LaunchedEffect(instance) { rendered = true }
+                            ModelNode(modelInstance = instance, scaleToUnits = 1f)
+                        }
                     }
+                    if (rendered) Text("IMPORTED_CHARACTER_RENDERED")
                 }
-                if (rendered) Text("IMPORTED_CHARACTER_RENDERED")
             }
             composeRule.waitUntil(30_000) {
                 composeRule.onAllNodesWithText("IMPORTED_CHARACTER_RENDERED")
@@ -81,5 +90,15 @@ class CharacterPackImportInstrumentedTest {
             installedDirectory.deleteRecursively()
             pack.delete()
         }
+    }
+
+    private fun findComposeView(view: View): ComposeView? {
+        if (view is ComposeView) return view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                findComposeView(view.getChildAt(index))?.let { return it }
+            }
+        }
+        return null
     }
 }
