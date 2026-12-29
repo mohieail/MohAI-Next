@@ -47,15 +47,21 @@ def make_rig():
       "Chest":((0,0,1.52),(0,0,1.80),"Spine"),
       "Neck":((0,0,1.80),(0,0,2.08),"Chest"),
       "Head":((0,0,2.08),(0,0,2.55),"Neck"),
+      "Jaw":((0,-.02,2.04),(0,-.02,1.98),"Head"),
     }
     for side,label in [(-1,"Left"),(1,"Right")]:
       specs[label+"Shoulder"]=((side*.42,0,1.78),(side*.62,0,1.65),"Chest")
       specs[label+"UpperArm"]=((side*.62,0,1.65),(side*.72,0,1.40),label+"Shoulder")
       specs[label+"Forearm"]=((side*.72,0,1.40),(side*.78,0,1.08),label+"UpperArm")
       specs[label+"Hand"]=((side*.78,0,1.08),(side*.80,0,.92),label+"Forearm")
+      specs[label+"Thumb"]=((side*.72,-.03,1.00),(side*.68,-.04,.91),label+"Hand")
+      specs[label+"Index"]=((side*.78,-.03,.96),(side*.78,-.04,.87),label+"Hand")
+      specs[label+"Middle"]=((side*.84,-.03,.96),(side*.85,-.04,.87),label+"Hand")
       specs[label+"UpperLeg"]=((side*.22,0,.95),(side*.23,0,.52),"Hips")
       specs[label+"LowerLeg"]=((side*.23,0,.52),(side*.23,0,.20),label+"UpperLeg")
       specs[label+"Ankle"]=((side*.23,0,.20),(side*.23,-.08,.04),label+"LowerLeg")
+      specs[label+"Foot"]=((side*.23,-.04,.10),(side*.23,-.28,.07),label+"Ankle")
+      specs[label+"Toe"]=((side*.23,-.28,.07),(side*.23,-.40,.06),label+"Foot")
     bones={}
     for name,(head,tail,parent) in specs.items():
       b=data.edit_bones.new(name); b.head=head; b.tail=tail; bones[name]=b
@@ -130,7 +136,8 @@ def build_body(arm):
       uv("Eye_Pupil_"+side,(x,-.414,2.22),(.047,.018,.067),"Head",arm,screen,24,16)
       uv("Eye_Glint_"+side,(x-.018,-.434,2.255),(.018,.012,.024),"Head",arm,pearl,16,12)
       cylinder("Eyebrow_"+side,(x-.075,-.39,2.37),(x+.075,-.39,2.37),.014,"Head",arm,cyan,20)
-    uv("Smile",(0,-.402,2.00),(.105,.025,.035),"Head",arm,cyan,24,16)
+    uv("Smile",(0,-.402,2.00),(.105,.025,.035),"Jaw",arm,cyan,24,16)
+    uv("Mouth_Inner",(0,-.394,2.005),(.075,.018,.022),"Jaw",arm,screen,24,16)
     # Antenna
     cylinder("Antenna_Stem",(0,0,2.56),(0,0,2.79),.035,"Head",arm,graphite)
     uv("Antenna_Lamp",(0,0,2.83),(.09,.09,.09),"Head",arm,cyan)
@@ -152,18 +159,18 @@ def build_body(arm):
       cylinder(label+"_Forearm",(side*.72,0,1.42),(side*.78,0,1.10),.105,label+"Forearm",arm,pearl)
       uv(label+"_Forearm_Cuff",(side*.78,-.01,1.14),(.12,.14,.10),label+"Forearm",arm,cyan)
       uv(label+"_Palm",(side*.80,-.02,.99),(.13,.12,.14),label+"Hand",arm,graphite)
-      for k in range(3):
-        x=side*(.73+k*.07)
-        cylinder(label+"_Finger_"+str(k),(x,-.04,.96),(x+side*.012,-.05,.87),.022,label+"Hand",arm,pearl,16)
+      cylinder(label+"_Thumb_Geometry",(side*.72,-.04,1.00),(side*.68,-.05,.91),.025,label+"Thumb",arm,pearl,16)
+      cylinder(label+"_Index_Geometry",(side*.78,-.04,.96),(side*.78,-.05,.87),.022,label+"Index",arm,pearl,16)
+      cylinder(label+"_Middle_Geometry",(side*.84,-.04,.96),(side*.85,-.05,.87),.022,label+"Middle",arm,pearl,16)
     # Legs, knee armor and large illuminated boots
     for side,label in [(-1,"Left"),(1,"Right")]:
       uv(label+"_Thigh_Armor",(side*.23,0,.73),(.19,.22,.28),label+"UpperLeg",arm,pearl)
       uv(label+"_Knee_Joint",(side*.23,-.01,.51),(.15,.16,.14),label+"LowerLeg",arm,graphite)
       uv(label+"_Knee_Light",(side*.23,-.145,.52),(.105,.035,.11),label+"LowerLeg",arm,cyan)
       uv(label+"_Shin_Armor",(side*.23,0,.30),(.17,.19,.25),label+"LowerLeg",arm,pearl)
-      uv(label+"_Boot",(side*.23,-.10,.105),(.24,.31,.15),label+"Ankle",arm,pearl)
-      uv(label+"_Boot_Sole",(side*.23,-.10,.015),(.245,.32,.055),label+"Ankle",arm,rubber)
-      cube(label+"_Boot_Light",(side*.23,-.385,.11),(.20,.025,.045),label+"Ankle",arm,cyan,.02)
+      uv(label+"_Boot",(side*.23,-.10,.105),(.24,.31,.15),label+"Foot",arm,pearl)
+      uv(label+"_Boot_Sole",(side*.23,-.10,.015),(.245,.32,.055),label+"Foot",arm,rubber)
+      cube(label+"_Boot_Light",(side*.23,-.385,.11),(.20,.025,.045),label+"Toe",arm,cyan,.02)
     return {"pearl":pearl,"graphite":graphite,"cyan":cyan,"screen":screen,"rubber":rubber}
 
 def animate(arm):
@@ -173,7 +180,7 @@ def animate(arm):
       "Wave":{"RightShoulder":(0,0,-18),"RightUpperArm":(0,0,-68),"RightForearm":(0,0,32),"Head":(0,5,0)},
       "Walk":{"LeftUpperLeg":(-22,0,0),"RightUpperLeg":(22,0,0),"LeftShoulder":(14,0,0),"RightShoulder":(-14,0,0)},
       "Dance":{"Spine":(0,0,-12),"LeftUpperArm":(0,0,-48),"RightUpperArm":(0,0,48),"LeftUpperLeg":(-16,0,0),"RightUpperLeg":(16,0,0),"Head":(0,-10,0)},
-      "Talk":{"Head":(0,3,0),"Spine":(2,0,0),"RightShoulder":(0,0,-5)},
+      "Talk":{"Head":(0,3,0),"Jaw":(8,0,0),"Spine":(2,0,0),"RightShoulder":(0,0,-5)},
       "Jump":{"Hips":(-8,0,0),"LeftUpperLeg":(-30,0,0),"RightUpperLeg":(-30,0,0),"LeftShoulder":(0,0,-42),"RightShoulder":(0,0,42)},
       "Climb":{"LeftShoulder":(0,0,-55),"RightShoulder":(0,0,55),"LeftUpperLeg":(-22,0,0),"RightUpperLeg":(22,0,0),"LeftForearm":(0,0,22),"RightForearm":(0,0,-22)}
     }
