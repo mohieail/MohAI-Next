@@ -69,7 +69,7 @@ fun FloatingCompanion3DContent() {
                 .padding(top = 40.dp, bottom = 4.dp)
                 .semantics {
                     contentDescription = if (modelLoaded) {
-                        "تم تحميل شخصية موهاي ثلاثية الأبعاد"
+                        "تم تحميل شخصية موهاي ثلاثية الأبعاد؛ حركة الروبوت الحالية: ${animation.label}"
                     } else {
                         "جاري تحميل شخصية موهاي ثلاثية الأبعاد"
                     }
