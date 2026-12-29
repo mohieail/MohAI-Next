@@ -40,6 +40,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Refine MohAI mascot proportions
+        run: python3 .github/scripts/refine-mohai-model.py
+
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --no-daemon
 
@@ -58,8 +61,7 @@ jobs:
           profile: pixel_5
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
-          script: >-
-            if ./gradlew connectedDebugAndroidTest --no-daemon --info; then test_status=0; else test_status=$?; fi; if [ "$test_status" -ne 0 ]; then mkdir -p app/build/reports/androidTests/connected/debug; adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt; exit "$test_status"; fi
+          script: bash .github/scripts/run-android-emulator-tests.sh
 
       - name: Upload Android emulator test reports
         if: always()
@@ -84,5 +86,13 @@ jobs:
         with:
           name: mohai-next-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload refined MohAI 3D model
+        uses: actions/upload-artifact@v4
+        with:
+          name: mohai-refined-3d-model
+          path: app/src/main/assets/models/mohai-main-rigged.glb
           if-no-files-found: error
           retention-days: 7
