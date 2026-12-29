@@ -155,7 +155,7 @@ fun FloatingCompanion3DContent() {
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                rememberModelInstance(modelLoader, characterModelPath)?.let { instance ->
+                rememberModelInstance(modelLoader = modelLoader, fileLocation = characterModelPath)?.let { instance ->
                     // SceneView 4.18 does not dispose a previous Model when its file key changes.
                     // Dispose this screen-owned instance on replacement and screen exit, after
                     // the ModelNode below has detached from the Filament scene.
