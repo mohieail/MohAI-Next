@@ -44,7 +44,7 @@ class Companion3DInstrumentedTest {
             )
             assertNotNull("3D companion screen should open", screenTitle)
 
-            val previewAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث")
+            val previewAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث", "قفز", "تسلق")
             for (label in previewAnimations) {
                 val animation = device.wait(Until.findObject(By.text(label)), 3_000)
                 assertNotNull("Animation option '$label' should be visible without scrolling", animation)
@@ -95,7 +95,9 @@ class Companion3DInstrumentedTest {
                 "ترحيب" to "Wave",
                 "مشي" to "Walk",
                 "رقص" to "Dance",
-                "تحدث" to "Talk"
+                "تحدث" to "Talk",
+                "قفز" to "Jump",
+                "تسلق" to "Climb"
             )
             val density = targetContext.resources.displayMetrics.density
             val evidenceDirectory = File(
