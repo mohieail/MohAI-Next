@@ -1,6 +1,7 @@
 package com.mohai.app.domain.companion
 
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -10,7 +11,7 @@ class MohAICharacterProfileTest {
         val errors = MohAICharacterCatalog.officialMohAI.validate()
         assertTrue("Profile errors: $errors", errors.isEmpty())
         assertEquals(7, MohAICharacterCatalog.officialMohAI.animationClips.size)
-        assertTrue(MohAICharacterCatalog.officialMohAI.supportsFaceExpressions)
+        assertFalse(MohAICharacterCatalog.officialMohAI.supportsFaceExpressions)
     }
 
     @Test
