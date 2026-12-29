@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -68,7 +67,7 @@ class CharacterPackImportInstrumentedTest {
             // MainActivity already owns a Compose root. Reuse that root rather than
             // asking AndroidComposeTestRule to install a second Activity content view.
             composeRule.runOnUiThread {
-                val composeView = findComposeView(composeRule.activity.window.decorView)
+                val composeView = findComposeView(composeRule.activity.findViewById(android.R.id.content))
                     ?: error("MainActivity ComposeView was not found")
                 composeView.setContent {
                     var rendered by remember { mutableStateOf(false) }
@@ -92,11 +91,15 @@ class CharacterPackImportInstrumentedTest {
         }
     }
 
-    private fun findComposeView(view: View): ComposeView? {
-        if (view is ComposeView) return view
-        if (view is ViewGroup) {
-            for (index in 0 until view.childCount) {
-                findComposeView(view.getChildAt(index))?.let { return it }
+    private fun findComposeView(view: ViewGroup): ComposeView? {
+        // Android's content root owns MainActivity's single ComposeView.
+        // Prefer the direct content child so we never accidentally replace an
+        // unrelated ComposeView such as a dialog or test overlay.
+        for (index in 0 until view.childCount) {
+            val child = view.getChildAt(index)
+            if (child is ComposeView) return child
+            if (child is ViewGroup) {
+                findComposeView(child)?.let { return it }
             }
         }
         return null
