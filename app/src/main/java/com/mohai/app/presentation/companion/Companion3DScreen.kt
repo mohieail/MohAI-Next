@@ -12,6 +12,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import com.google.android.filament.Engine
 import io.github.sceneview.SceneView
 import io.github.sceneview.rememberModelInstance
 import io.github.sceneview.rememberEngine
+import io.github.sceneview.model.model
 
 private enum class CompanionAnimation(val clipName: String, val arabicLabel: String) {
     IDLE("Idle", "هدوء"),
@@ -99,6 +101,14 @@ fun Companion3DScreen(onBack: () -> Unit) {
                     modelLoader,
                     characterModelPath
                 )?.let { instance ->
+                    // Release replaced/imported GLB resources when this preview changes
+                    // character or leaves composition (SceneView 4.18 has no per-key disposal).
+                    DisposableEffect(modelLoader, instance) {
+                        onDispose {
+                            runCatching { modelLoader.destroyModel(instance.model) }
+                                .onFailure { Log.w("MohAI3D", "Could not release preview model", it) }
+                        }
+                    }
                     ModelNode(
                         modelInstance = instance,
                         autoAnimate = false,
