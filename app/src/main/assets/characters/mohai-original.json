@@ -5,17 +5,18 @@
   "visualReference": "approved-mohai-white-cyan-robot",
   "modelAsset": "models/mohai-v2-rigged.glb",
   "rig": {
-    "type": "humanoid",
+    "type": "humanoid-plus-articulated-hands-face-feet",
     "version": 2,
     "requiredBones": [
-      "Hips", "Spine", "Chest", "Neck", "Head",
+      "Hips", "Spine", "Chest", "Neck", "Head", "Jaw",
       "LeftShoulder", "RightShoulder",
       "LeftUpperArm", "RightUpperArm",
       "LeftForearm", "RightForearm",
       "LeftHand", "RightHand",
       "LeftUpperLeg", "RightUpperLeg",
       "LeftLowerLeg", "RightLowerLeg",
-      "LeftAnkle", "RightAnkle"
+      "LeftAnkle", "RightAnkle", "LeftFoot", "RightFoot", "LeftToe", "RightToe",
+      "LeftThumb", "LeftIndex", "LeftMiddle", "RightThumb", "RightIndex", "RightMiddle"
     ],
     "accessorySlots": ["Headwear", "UpperBody", "Footwear", "ChestBadge"]
   },
