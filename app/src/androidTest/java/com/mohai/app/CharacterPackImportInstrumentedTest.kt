@@ -90,7 +90,7 @@ class CharacterPackImportInstrumentedTest {
                         modifier = Modifier.fillMaxSize(),
                         autoFitContent = true
                     ) {
-                        rememberModelInstance(modelLoader, imported.modelAssetPath)?.let { instance ->
+                        rememberModelInstance(modelLoader = modelLoader, fileLocation = imported.modelAssetPath)?.let { instance ->
                             LaunchedEffect(instance) {
                                 modelLoaded.countDown()
                             }
