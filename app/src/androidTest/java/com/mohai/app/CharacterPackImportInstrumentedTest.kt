@@ -62,18 +62,20 @@ class CharacterPackImportInstrumentedTest {
             assertTrue("Imported GLB must have content", modelFile.length() > 20L)
             assertTrue(repository.load().profiles.any { it.id == characterId })
 
-            var rendered = false
+            lateinit var renderedState: androidx.compose.runtime.MutableState<Boolean>
             composeRule.setContent {
+                var rendered by remember { mutableStateOf(false) }
+                renderedState = remember { mutableStateOf(false) }
                 val path = imported.modelAssetPath
                 SceneView(modifier = Modifier.fillMaxSize()) {
                     rememberModelInstance(modelLoader, path)?.let { instance ->
-                        LaunchedEffect(instance) { rendered = true }
+                        LaunchedEffect(instance) { rendered = true; renderedState.value = true }
                         ModelNode(modelInstance = instance, scaleToUnits = 1f)
                     }
                 }
                 if (rendered) Text("IMPORTED_CHARACTER_RENDERED")
             }
-            composeRule.waitUntil(30_000) { rendered }
+            composeRule.waitUntil(30_000) { renderedState.value }
             composeRule.onNodeWithText("IMPORTED_CHARACTER_RENDERED").assertExists()
         } finally {
             installedDirectory.deleteRecursively()
