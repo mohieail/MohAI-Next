@@ -56,6 +56,11 @@ class Companion3DInstrumentedTest {
                 10_000
             )
             assertNotNull("3D companion screen should open", screenTitle)
+            val previewModel = device.wait(
+                Until.findObject(By.descContains("تم تحميل شخصية موهاي ثلاثية الأبعاد")),
+                20_000
+            )
+            assertNotNull("Official GLB should load inside the 3D preview", previewModel)
 
             val previewAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث", "قفز", "تسلق")
             for (label in previewAnimations) {

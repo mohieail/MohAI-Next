@@ -96,6 +96,11 @@ fun Companion3DScreen(onBack: () -> Unit) {
     }
     val engine = rememberEngine(engineCreator = engineCreator)
     var animation by remember { mutableStateOf(CompanionAnimation.IDLE) }
+    var modelLoaded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(characterModelPath) {
+        modelLoaded = false
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -126,12 +131,25 @@ fun Companion3DScreen(onBack: () -> Unit) {
             SceneView(
                 engine = engine,
                 autoFitContent = true,
-                modifier = Modifier.fillMaxWidth().weight(1f)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .semantics {
+                        contentDescription = if (modelLoaded) {
+                            "تم تحميل شخصية موهاي ثلاثية الأبعاد"
+                        } else {
+                            "جاري تحميل شخصية موهاي ثلاثية الأبعاد"
+                        }
+                    }
             ) {
                 rememberModelInstance(
                     modelLoader = modelLoader,
                     fileLocation = characterModelPath
                 )?.let { instance ->
+                    LaunchedEffect(instance) {
+                        modelLoaded = true
+                        Log.i("MohAI3D", "Preview loaded GLB: $characterModelPath")
+                    }
                     // Release replaced/imported GLB resources when this preview changes
                     // character or leaves composition (SceneView 4.18 has no per-key disposal).
                     DisposableEffect(modelLoader, instance) {
