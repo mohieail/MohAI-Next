@@ -99,10 +99,7 @@ fun FloatingCompanion3DContent() {
                 }
             }
             Column(
-                modifier = Modifier.fillMaxWidth()
-                    .semantics {
-                        contentDescription = "حركة الروبوت الحالية: " + animation.label
-                    },
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 listOf(
@@ -121,7 +118,17 @@ fun FloatingCompanion3DContent() {
                             Spacer(modifier = Modifier.weight(0.5f))
                         }
                         rowOptions.forEach { option ->
-                            val buttonModifier = Modifier.weight(1f)
+                            // Expose the active clip on its actual button so Android
+                            // accessibility/UI automation can reliably observe state changes.
+                            val buttonModifier = Modifier.weight(1f).then(
+                                if (animation == option) {
+                                    Modifier.semantics(mergeDescendants = true) {
+                                        contentDescription = "حركة الروبوت الحالية: ${option.label}"
+                                    }
+                                } else {
+                                    Modifier
+                                }
+                            )
                             val selectAnimation = {
                                 Log.i("MohAI3D", "Floating animation selected: ${option.clipName}")
                                 animation = option
