@@ -42,7 +42,7 @@ private enum class CompanionAnimation(val clipName: String, val arabicLabel: Str
 fun Companion3DScreen(onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val selectedCharacter = remember(context) { MohAICharacterCatalogRepository(context).selectedProfile() }
-    val characterModelPath = selectedCharacter?.modelAssetPath ?: characterModelPath
+    val characterModelPath = selectedCharacter?.modelAssetPath ?: "models/mohai-v2-rigged.glb"
     // Vulkan avoids the OpenGL uniform-vector ceiling that crashed the rigged avatar
     // on the Android emulator's SwiftShader driver. Keep OpenGL as a compatibility
     // fallback for devices that cannot initialize Vulkan.
@@ -92,7 +92,7 @@ fun Companion3DScreen(onBack: () -> Unit) {
             ) {
                 rememberModelInstance(
                     modelLoader,
-                    "models/mohai-v2-rigged.glb"
+                    characterModelPath
                 )?.let { instance ->
                     ModelNode(
                         modelInstance = instance,
