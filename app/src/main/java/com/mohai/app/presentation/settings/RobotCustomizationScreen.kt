@@ -1,6 +1,8 @@
 package com.mohai.app.presentation.settings
 
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import com.mohai.app.domain.companion.MohAICharacterCatalogRepository
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -62,7 +64,8 @@ fun RobotCustomizationScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(ROBOT_PREFS, Context.MODE_PRIVATE) }
     val catalogRepository = remember(context) { MohAICharacterCatalogRepository(context) }
-    val catalogResult = remember(context) { catalogRepository.load() }
+    var catalogResult by remember(context) { mutableStateOf(catalogRepository.load()) }
+    var characterPackMessage by remember { mutableStateOf<String?>(null) }
     var selectedCharacterId by remember {
         mutableStateOf(catalogRepository.selectedProfile()?.id ?: "mohai-original")
     }
@@ -75,6 +78,22 @@ fun RobotCustomizationScreen(onBack: () -> Unit) {
 
     fun saveString(key: String, value: String) {
         prefs.edit().putString(key, value).apply()
+    }
+
+    val importCharacterPack = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            catalogRepository.importPack(uri).onSuccess { profile ->
+                catalogResult = catalogRepository.load()
+                catalogRepository.select(profile.id)
+                selectedCharacterId = profile.id
+                saveString("character_id", profile.id)
+                characterPackMessage = "تم تثبيت ${profile.displayName} واختياره."
+            }.onFailure { error ->
+                characterPackMessage = "تعذر تثبيت الحزمة: ${error.message}"
+            }
+        }
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -105,6 +124,19 @@ fun RobotCustomizationScreen(onBack: () -> Unit) {
                         }
                     }
                 }
+                Button(onClick = {
+                    importCharacterPack.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                }) {
+                    Text("استيراد حزمة شخصية من الجهاز")
+                }
+                characterPackMessage?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
+                Text(
+                    "صيغة الحزمة: ملف ZIP يحتوي manifest.json في الجذر وملف GLB الذي يشير إليه modelAsset. تُفحص الحزمة وتُثبت داخل مساحة التطبيق الخاصة دون تعديل محرك العرض أو إعادة بناء APK.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Text(
                     "الشخصية الجديدة لا تُضاف بمجرد كتابة اسمها. يجب أن تتضمن حزمة الشخصية ملف manifest ومجسم GLB وهيكلًا وحركات متوافقة؛ بعدها تظهر هنا تلقائيًا دون تعديل محرك العرض.",
                     style = MaterialTheme.typography.bodySmall,
