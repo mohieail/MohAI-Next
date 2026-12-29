@@ -42,8 +42,10 @@ for mesh_index in skinned_mesh_indices:
         attrs=primitive.get("attributes",{})
         if "JOINTS_0" not in attrs or "WEIGHTS_0" not in attrs:
             raise SystemExit("FAIL: skinned mesh primitive missing JOINTS_0/WEIGHTS_0")
-        if len(attrs.get("JOINTS_0",[])) == 0 or len(attrs.get("WEIGHTS_0",[])) == 0:
-            raise SystemExit("FAIL: empty skinning attributes")
+        for semantic in ("JOINTS_0", "WEIGHTS_0"):
+            accessor_index=attrs[semantic]
+            if accessor_index >= len(doc.get("accessors",[])) or doc["accessors"][accessor_index].get("count",0) == 0:
+                raise SystemExit("FAIL: empty or invalid "+semantic+" accessor")
 for clip in doc["animations"]:
     if not clip.get("channels") or not clip.get("samplers"):
         raise SystemExit("FAIL: empty animation clip: "+clip["name"])
