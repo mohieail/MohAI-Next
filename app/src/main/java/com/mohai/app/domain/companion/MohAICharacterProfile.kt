@@ -31,7 +31,7 @@ data class MohAICharacterProfile(
     }
 
     companion object {
-        val REQUIRED_ANIMATIONS = setOf("Idle", "Wave", "Walk", "Dance", "Talk")
+        val REQUIRED_ANIMATIONS = setOf("Idle", "Wave", "Walk", "Dance", "Talk", "Jump", "Climb")
         val REQUIRED_BONES = setOf(
             "Hips", "Spine", "Chest", "Neck", "Head", "Jaw",
             "LeftShoulder", "RightShoulder",
