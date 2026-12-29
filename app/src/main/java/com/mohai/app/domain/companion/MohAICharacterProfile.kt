@@ -60,7 +60,7 @@ object MohAICharacterCatalog {
         requiredBones = MohAICharacterProfile.REQUIRED_BONES,
         animationClips = setOf("Idle", "Wave", "Walk", "Dance", "Talk", "Jump", "Climb"),
         accessorySlots = MohAICharacterProfile.REQUIRED_ACCESSORY_SLOTS,
-        supportsFaceExpressions = true
+        supportsFaceExpressions = false
     )
 
     fun validateAll(profiles: List<MohAICharacterProfile>): List<String> {
