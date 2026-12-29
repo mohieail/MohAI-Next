@@ -218,7 +218,8 @@ def main():
     bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True); bpy.context.view_layer.objects.active=arm
     bpy.ops.export_scene.gltf(
       filepath=out, export_format="GLB", export_animations=True,
-      export_nla_strips=True, export_skins=True, export_apply=True,
+      export_nla_strips=True, export_animation_mode="NLA_TRACKS",
+      export_skins=True, export_apply=True,
       export_yup=True, export_materials="EXPORT"
     )
     print("MOHAI_V2_EXPORTED",out,os.path.getsize(out))
