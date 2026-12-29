@@ -172,7 +172,7 @@ def build_body(arm):
         uv("Eye_Pupil_"+side,(x,-.49,2.26),(.039,.012,.047),"Head",arm,screen,24,16)
         uv("Eye_Glint_"+side,(x-.016,-.506,2.282),(.018,.009,.020),"Head",arm,pearl_light,16,12)
         brow=uv("Eyebrow_"+side,(x,-.47,2.405),(.105,.018,.018),"Head",arm,cyan,24,12)
-        brow.rotation_euler[1]=side*math.radians(-5)
+        brow.rotation_euler[1]=(1 if side == "L" else -1)*math.radians(5)
     uv("Smile",(0,-.477,2.055),(.115,.018,.038),"Jaw",arm,cyan,24,16)
     uv("Mouth_Inner",(0,-.491,2.057),(.070,.012,.018),"Jaw",arm,screen,24,12)
 
