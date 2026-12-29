@@ -3,6 +3,8 @@ package com.mohai.app
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,6 +34,11 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("الإعدادات").performClick()
         composeRule.onNodeWithText("المظهر الداكن").assertExists()
         composeRule.onNodeWithText("كلمة التنبيه الصوتية", substring = true).assertExists()
+        composeRule.onNodeWithText("الحساب").assertExists()
+        composeRule.onNodeWithText("الاستخدام والحدود").assertExists()
+        composeRule.onNodeWithText("استوديو الفيديو").assertExists()
+        composeRule.onNodeWithText("التخزين والمزامنة").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("تشغيل الروبوت العائم فوق التطبيقات").assertExists()
 
         composeRule.onNodeWithText("رجوع").performClick()
         composeRule.onNodeWithText("MohAI").assertExists()
