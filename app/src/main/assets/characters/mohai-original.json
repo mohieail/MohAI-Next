@@ -22,13 +22,13 @@
   },
   "animations": ["Idle", "Wave", "Walk", "Dance", "Talk", "Jump", "Climb"],
   "face": {
-    "expressions": ["Neutral", "Happy", "Curious", "Surprised", "Listening"],
-    "lipSync": true
+    "expressions": [],
+    "lipSync": false
   },
   "branding": {
     "text": "MohAI",
     "placement": "small chest badge",
     "preserveOriginalPalette": true
   },
-  "status": "new-rig-contract-awaiting-runtime-asset-validation"
+  "status": "generated-asset-awaiting-runtime-validation"
 }
