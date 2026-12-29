@@ -119,58 +119,107 @@ def text_badge(arm, mat):
     o.parent=arm; o.parent_type="BONE"; o.parent_bone="Chest"; o.data.materials.append(mat)
 
 def build_body(arm):
-    pearl=material("Pearl_White_Ceramic",(.82,.88,.97),.52,.22)
-    graphite=material("Graphite_Joints",(.018,.045,.075),.72,.24)
-    cyan=material("MohAI_Turquoise_Emission",(.0,.72,.88),.25,.18,(.0,.8,1.0))
-    screen=material("Face_Black_Glass",(.004,.012,.028),.35,.10)
-    rubber=material("Sole_Rubber",(.012,.025,.04),.18,.48)
-    # Main body and waist
-    uv("Torso_Armor",(0,0,1.55),(.43,.31,.48),"Chest",arm,pearl)
-    uv("Abdomen_Actuator",(0,0,1.16),(.30,.27,.22),"Spine",arm,graphite)
-    uv("Pelvis_Armor",(0,0,.98),(.34,.29,.20),"Hips",arm,pearl)
-    # Head shell and dark face window
-    uv("Head_Shell",(0,0,2.18),(.49,.39,.43),"Head",arm,pearl,48,32)
-    cube("Face_Display",(0,-.342,2.18),(.77,.075,.49),"Head",arm,screen,.16)
-    for x,side in [(-.18,"L"),(.18,"R")]:
-      uv("Eye_Ring_"+side,(x,-.388,2.22),(.095,.025,.12),"Head",arm,cyan,32,20)
-      uv("Eye_Pupil_"+side,(x,-.414,2.22),(.047,.018,.067),"Head",arm,screen,24,16)
-      uv("Eye_Glint_"+side,(x-.018,-.434,2.255),(.018,.012,.024),"Head",arm,pearl,16,12)
-      cylinder("Eyebrow_"+side,(x-.075,-.39,2.37),(x+.075,-.39,2.37),.014,"Head",arm,cyan,20)
-    uv("Smile",(0,-.402,2.00),(.105,.025,.035),"Jaw",arm,cyan,24,16)
-    uv("Mouth_Inner",(0,-.394,2.005),(.075,.018,.022),"Jaw",arm,screen,24,16)
-    # Antenna
-    cylinder("Antenna_Stem",(0,0,2.56),(0,0,2.79),.035,"Head",arm,graphite)
-    uv("Antenna_Lamp",(0,0,2.83),(.09,.09,.09),"Head",arm,cyan)
-    uv("Antenna_Base",(0,0,2.55),(.14,.12,.055),"Head",arm,graphite)
-    # Ear modules and cyan rings
-    for side in [-1,1]:
-      uv("Audio_Module",(side*.48,0,2.17),(.13,.20,.22),"Head",arm,graphite)
-      uv("Audio_Cyan_Ring",(side*.54,-.01,2.17),(.055,.15,.16),"Head",arm,cyan)
-    # Chest core and small name mark
-    uv("Chest_Core_Dark",(0,-.285,1.60),(.17,.045,.17),"Chest",arm,graphite)
-    uv("Chest_Core_Light",(0,-.326,1.60),(.115,.025,.115),"Chest",arm,cyan)
+    # The approved reference is a compact, armored white-and-turquoise companion:
+    # broad rounded rectangular head, glossy black visor, cyan eye rings, antenna,
+    # layered shoulder/limb armor, chest core, and a lit rear power module.
+    pearl=material("Pearl_White_Ceramic",(.78,.84,.94),.42,.23)
+    pearl_light=material("Pearl_Highlight",(.91,.94,1.0),.32,.2)
+    graphite=material("Graphite_Joints",(.012,.025,.043),.76,.22)
+    cyan=material("MohAI_Turquoise_Emission",(.0,.66,.82),.22,.17,(.0,.85,1.0))
+    cyan_dark=material("Turquoise_Enamel",(.0,.28,.38),.48,.2)
+    screen=material("Face_Black_Glass",(.002,.008,.021),.45,.08)
+    rubber=material("Sole_Rubber",(.009,.018,.03),.25,.42)
+
+    # Torso: a broad curved armor shell, distinct shoulder collar and articulated waist.
+    cube("Torso_Armored_Carapace",(0,0,1.56),(.88,.52,.64),"Chest",arm,pearl,.22)
+    cube("Chest_Inner_Bib",(0,-.275,1.57),(.68,.08,.51),"Chest",arm,pearl_light,.14)
+    uv("Neck_Actuator",(0,0,1.93),(.20,.20,.16),"Neck",arm,graphite)
+    torus("Neck_Collar",(0,0,1.94),.19,.035,"Neck",arm,cyan_dark)
+    uv("Abdomen_Actuator",(0,0,1.17),(.30,.27,.20),"Spine",arm,graphite)
+    cube("Waist_Armor",(0,-.015,1.13),(.63,.43,.22),"Spine",arm,pearl,.09)
+    uv("Pelvis_Armor",(0,0,.96),(.36,.29,.20),"Hips",arm,pearl)
+
+    # Distinctive chest reactor and subtle diagonal turquoise armor inlays.
+    uv("Chest_Core_Housing",(0,-.337,1.66),(.19,.045,.19),"Chest",arm,graphite)
+    torus("Chest_Core_Ring",(0,-.377,1.66),.137,.026,"Chest",arm,cyan)
+    uv("Chest_Core_Light",(0,-.382,1.66),(.105,.025,.105),"Chest",arm,cyan)
+    for side,label in [(-1,"L"),(1,"R")]:
+        stripe=cube("Chest_Turquoise_Inlay_"+label,(side*.31,-.327,1.65),(.065,.025,.30),"Chest",arm,cyan_dark,.025)
+        stripe.rotation_euler[1]=side*math.radians(-13)
+        uv("Chest_Accent_Lamp_"+label,(side*.34,-.35,1.48),(.035,.018,.055),"Chest",arm,cyan,20,12)
     text_badge(arm,cyan)
-    # Arms: shoulder caps, segmented upper/lower arms, articulated hands/fingers
+
+    # Wide, softly squared helmet shell and large black glass facial display.
+    cube("Head_Shell",(0,0,2.22),(1.04,.78,.82),"Head",arm,pearl,.25)
+    cube("Head_Front_Bezel",(0,-.386,2.22),(.91,.075,.65),"Head",arm,pearl_light,.20)
+    cube("Face_Display",(0,-.432,2.22),(.82,.055,.55),"Head",arm,screen,.17)
+    for x,side in [(-.205,"L"),(.205,"R")]:
+        torus("Eye_Turquoise_Ring_"+side,(x,-.472,2.26),.104,.026,"Head",arm,cyan)
+        uv("Eye_Inner_Glass_"+side,(x,-.469,2.26),(.071,.018,.078),"Head",arm,cyan_dark,32,20)
+        uv("Eye_Pupil_"+side,(x,-.49,2.26),(.039,.012,.047),"Head",arm,screen,24,16)
+        uv("Eye_Glint_"+side,(x-.016,-.506,2.282),(.018,.009,.020),"Head",arm,pearl_light,16,12)
+        brow=uv("Eyebrow_"+side,(x,-.47,2.405),(.105,.018,.018),"Head",arm,cyan,24,12)
+        brow.rotation_euler[1]=side*math.radians(-5)
+    uv("Smile",(0,-.477,2.055),(.115,.018,.038),"Jaw",arm,cyan,24,16)
+    uv("Mouth_Inner",(0,-.491,2.057),(.070,.012,.018),"Jaw",arm,screen,24,12)
+
+    # Turquoise crown plate, articulated dark antenna and luminous spherical tip.
+    cube("Crown_Graphite_Base",(0,-.015,2.635),(.56,.30,.075),"Head",arm,graphite,.055)
+    cube("Crown_Turquoise_Plate",(0,-.035,2.675),(.48,.25,.055),"Head",arm,cyan_dark,.045)
+    cube("Crown_Light_Inlay",(0,-.17,2.682),(.25,.025,.018),"Head",arm,cyan,.008)
+    cylinder("Antenna_Stem",(0,0,2.66),(0,0,2.91),.032,"Head",arm,graphite,24)
+    uv("Antenna_Lamp_Core",(0,0,2.96),(.065,.065,.065),"Head",arm,cyan,32,20)
+    torus("Antenna_Lamp_Rim",(0,0,2.96),.073,.012,"Head",arm,pearl_light,rotation=(0,0,0))
+    uv("Antenna_Base",(0,0,2.64),(.105,.10,.055),"Head",arm,graphite)
+
+    # Large side audio pucks with bright cyan inner discs and white outer rings.
+    for side,label in [(-1,"L"),(1,"R")]:
+        cylinder("Ear_Puck_Graphite_"+label,(side*.49,0,2.20),(side*.58,0,2.20),.19,"Head",arm,graphite,40)
+        cylinder("Ear_Puck_Pearl_Rim_"+label,(side*.575,0,2.20),(side*.62,0,2.20),.158,"Head",arm,pearl_light,40)
+        cylinder("Ear_Puck_Cyan_Core_"+label,(side*.62,0,2.20),(side*.645,0,2.20),.115,"Head",arm,cyan_dark,40)
+        cylinder("Ear_Puck_Light_"+label,(side*.645,0,2.20),(side*.66,0,2.20),.078,"Head",arm,cyan,40)
+
+    # Rear power module: visible on the back view of the official character.
+    cube("Back_Power_Module_Frame",(0,.285,1.57),(.46,.085,.48),"Chest",arm,graphite,.09)
+    cube("Back_Power_Module_Enamel",(0,.336,1.57),(.35,.035,.38),"Chest",arm,cyan_dark,.06)
+    cube("Back_Power_Core",(0,.359,1.57),(.075,.018,.28),"Chest",arm,cyan,.025)
+    for side in [-1,1]:
+        uv("Back_Power_Indicator_"+str(side),(side*.115,.36,1.57),(.025,.015,.12),"Chest",arm,cyan,20,12)
+
+    # Shoulder caps sit over dark ball-joints; the forearms and hands are visibly segmented.
     for side,label in [(-1,"Left"),(1,"Right")]:
-      uv(label+"_Shoulder_Pad",(side*.48,-.015,1.77),(.19,.22,.20),label+"Shoulder",arm,pearl)
-      uv(label+"_Shoulder_Light",(side*.56,-.18,1.77),(.075,.035,.09),label+"Shoulder",arm,cyan)
-      cylinder(label+"_UpperArm",(side*.62,0,1.66),(side*.72,0,1.42),.105,label+"UpperArm",arm,graphite)
-      uv(label+"_Bicep_Armor",(side*.67,-.015,1.55),(.14,.16,.23),label+"UpperArm",arm,pearl)
-      cylinder(label+"_Forearm",(side*.72,0,1.42),(side*.78,0,1.10),.105,label+"Forearm",arm,pearl)
-      uv(label+"_Forearm_Cuff",(side*.78,-.01,1.14),(.12,.14,.10),label+"Forearm",arm,cyan)
-      uv(label+"_Palm",(side*.80,-.02,.99),(.13,.12,.14),label+"Hand",arm,graphite)
-      cylinder(label+"_Thumb_Geometry",(side*.72,-.04,1.00),(side*.68,-.05,.91),.025,label+"Thumb",arm,pearl,16)
-      cylinder(label+"_Index_Geometry",(side*.78,-.04,.96),(side*.78,-.05,.87),.022,label+"Index",arm,pearl,16)
-      cylinder(label+"_Middle_Geometry",(side*.84,-.04,.96),(side*.85,-.05,.87),.022,label+"Middle",arm,pearl,16)
-    # Legs, knee armor and large illuminated boots
+        uv(label+"_Shoulder_Joint",(side*.48,0,1.78),(.17,.20,.17),label+"Shoulder",arm,graphite)
+        cube(label+"_Shoulder_Armor",(side*.49,-.015,1.80),(.33,.40,.27),label+"Shoulder",arm,pearl,.13)
+        uv(label+"_Shoulder_Cyan_Pip",(side*.54,-.235,1.80),(.07,.025,.09),label+"Shoulder",arm,cyan,24,16)
+        cylinder(label+"_UpperArm_Core",(side*.62,0,1.66),(side*.72,0,1.42),.095,label+"UpperArm",arm,graphite,28)
+        uv(label+"_UpperArm_Armor",(side*.67,-.025,1.55),(.135,.17,.23),label+"UpperArm",arm,pearl,32,20)
+        uv(label+"_Elbow_Joint",(side*.72,0,1.40),(.12,.13,.12),label+"Forearm",arm,graphite)
+        uv(label+"_Forearm_Armor",(side*.755,-.015,1.23),(.15,.17,.25),label+"Forearm",arm,pearl_light,32,20)
+        uv(label+"_Forearm_Turquoise_Inlay",(side*.82,-.145,1.23),(.045,.025,.13),label+"Forearm",arm,cyan,24,16)
+        torus(label+"_Wrist_Ring",(side*.78,0,1.08),.09,.022,label+"Hand",arm,cyan_dark,rotation=(0,math.pi/2,0))
+        uv(label+"_Palm",(side*.80,-.025,.99),(.12,.12,.14),label+"Hand",arm,graphite)
+        uv(label+"_Hand_Backplate",(side*.80,-.105,1.00),(.09,.025,.075),label+"Hand",arm,pearl)
+        cylinder(label+"_Thumb_Geometry",(side*.72,-.04,1.00),(side*.68,-.05,.91),.027,label+"Thumb",arm,pearl_light,16)
+        cylinder(label+"_Index_Geometry",(side*.78,-.04,.96),(side*.78,-.05,.87),.023,label+"Index",arm,pearl_light,16)
+        cylinder(label+"_Middle_Geometry",(side*.84,-.04,.96),(side*.85,-.05,.87),.023,label+"Middle",arm,pearl_light,16)
+        uv(label+"_Finger_Tip_1",(side*.78,-.05,.865),(.024,.024,.026),label+"Index",arm,graphite,16,12)
+        uv(label+"_Finger_Tip_2",(side*.85,-.05,.865),(.024,.024,.026),label+"Middle",arm,graphite,16,12)
+
+    # Armored thighs, glowing turquoise kneepads, shin guards and broad boots.
     for side,label in [(-1,"Left"),(1,"Right")]:
-      uv(label+"_Thigh_Armor",(side*.23,0,.73),(.19,.22,.28),label+"UpperLeg",arm,pearl)
-      uv(label+"_Knee_Joint",(side*.23,-.01,.51),(.15,.16,.14),label+"LowerLeg",arm,graphite)
-      uv(label+"_Knee_Light",(side*.23,-.145,.52),(.105,.035,.11),label+"LowerLeg",arm,cyan)
-      uv(label+"_Shin_Armor",(side*.23,0,.30),(.17,.19,.25),label+"LowerLeg",arm,pearl)
-      uv(label+"_Boot",(side*.23,-.10,.105),(.24,.31,.15),label+"Foot",arm,pearl)
-      uv(label+"_Boot_Sole",(side*.23,-.10,.015),(.245,.32,.055),label+"Foot",arm,rubber)
-      cube(label+"_Boot_Light",(side*.23,-.385,.11),(.20,.025,.045),label+"Toe",arm,cyan,.02)
+        uv(label+"_Hip_Joint",(side*.23,0,.91),(.15,.17,.14),label+"UpperLeg",arm,graphite)
+        uv(label+"_Thigh_Armor",(side*.23,-.01,.73),(.19,.23,.28),label+"UpperLeg",arm,pearl_light)
+        uv(label+"_Knee_Joint",(side*.23,-.015,.51),(.145,.16,.13),label+"LowerLeg",arm,graphite)
+        cube(label+"_Knee_Plate",(side*.23,-.155,.52),(.245,.085,.25),label+"LowerLeg",arm,cyan_dark,.09)
+        cube(label+"_Knee_Light",(side*.23,-.207,.52),(.145,.025,.17),label+"LowerLeg",arm,cyan,.055)
+        uv(label+"_Shin_Armor",(side*.23,0,.30),(.175,.205,.25),label+"LowerLeg",arm,pearl)
+        uv(label+"_Shin_Side_Light",(side*.385,-.045,.30),(.035,.045,.105),label+"LowerLeg",arm,cyan,24,16)
+        torus(label+"_Ankle_Ring",(side*.23,0,.16),.13,.028,label+"Ankle",arm,graphite)
+        uv(label+"_Boot_Upper",(side*.23,-.105,.105),(.245,.32,.155),label+"Foot",arm,pearl_light)
+        uv(label+"_Boot_Sole",(side*.23,-.105,.018),(.25,.33,.055),label+"Foot",arm,rubber)
+        cube(label+"_Boot_Toe_Light",(side*.23,-.402,.115),(.205,.028,.045),label+"Toe",arm,cyan,.02)
+        uv(label+"_Boot_Side_Light",(side*.405,-.14,.12),(.028,.075,.045),label+"Foot",arm,cyan,20,12)
+
     return {"pearl":pearl,"graphite":graphite,"cyan":cyan,"screen":screen,"rubber":rubber}
 
 def animate(arm):
