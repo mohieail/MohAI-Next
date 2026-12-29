@@ -29,8 +29,11 @@ def material(name, color, metallic=0.35, roughness=0.26, emission=None):
     bs.inputs["Metallic"].default_value=metallic
     bs.inputs["Roughness"].default_value=roughness
     if emission:
-        bs.inputs["Emission Color"].default_value=(*emission,1)
-        bs.inputs["Emission Strength"].default_value=1.8
+        emission_socket = bs.inputs.get("Emission Color") or bs.inputs.get("Emission")
+        if emission_socket:
+            emission_socket.default_value=(*emission,1)
+        if bs.inputs.get("Emission Strength"):
+            bs.inputs["Emission Strength"].default_value=1.8
     return m
 
 def make_rig():
@@ -186,6 +189,14 @@ def animate(arm):
           factor=phase if name in ("Idle","Walk","Dance","Talk","Climb") else (1 if frame==13 else (-1 if frame==37 else 0))
           pb.rotation_euler=tuple(math.radians(v*factor) for v in angles)
           pb.keyframe_insert(data_path="rotation_euler",frame=frame,group=bone_name)
+          if bone_name == "Hips":
+            if name == "Jump":
+              pb.location = (0, 0, 0.22 * max(0, factor))
+            elif name == "Climb":
+              pb.location = (0, 0, 0.06 * phase)
+            else:
+              pb.location = (0, 0, 0)
+            pb.keyframe_insert(data_path="location", frame=frame, group=bone_name)
       arm.animation_data.action=None
       track=arm.animation_data.nla_tracks.new(); track.name=name
       strip=track.strips.new(name,1,action); strip.action_frame_end=49
