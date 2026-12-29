@@ -358,6 +358,10 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
     }
 
     private fun publishOverlayState(running: Boolean) {
+        // SharedPreferences can outlive a force-stopped process. Keep a process-local
+        // liveness bit as the first gate so a stale persisted "true" is never reported
+        // after Android recreates the app process.
+        overlayActiveInThisProcess = running
         getSharedPreferences(OVERLAY_PREFS, MODE_PRIVATE).edit()
             .putBoolean(OVERLAY_RUNNING, running)
             .apply()
@@ -377,8 +381,12 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
         private const val NOTIFICATION_CHANNEL_ID = "mohai_companion_overlay"
         private const val NOTIFICATION_ID = 4101
 
+        @Volatile
+        private var overlayActiveInThisProcess: Boolean = false
+
         fun isRunning(context: android.content.Context): Boolean =
-            context.getSharedPreferences(OVERLAY_PREFS, android.content.Context.MODE_PRIVATE)
-                .getBoolean(OVERLAY_RUNNING, false)
+            overlayActiveInThisProcess &&
+                context.getSharedPreferences(OVERLAY_PREFS, android.content.Context.MODE_PRIVATE)
+                    .getBoolean(OVERLAY_RUNNING, false)
     }
 }
