@@ -113,10 +113,23 @@ def torus(name, loc, major, minor, bone, arm, mat, rotation=(math.pi/2,0,0)):
     return attach(o,arm,bone,mat)
 
 def text_badge(arm, mat):
-    c=bpy.data.curves.new("MohAI_Chest_Insignia","FONT"); c.body="MohAI"; c.size=.105; c.extrude=.001
-    o=bpy.data.objects.new("MohAI_Chest_Badge",c); bpy.context.collection.objects.link(o)
+    # Convert the small chest wordmark to a real mesh before glTF export.
+    # glTF exporters do not consistently preserve Blender text-curve objects.
+    c=bpy.data.curves.new("MohAI_Chest_Insignia","FONT")
+    c.body="MohAI"; c.size=.105; c.extrude=.001
+    o=bpy.data.objects.new("MohAI_Chest_Badge",c)
+    bpy.context.collection.objects.link(o)
     o.location=(-.16,-.445,1.43); o.rotation_euler=(math.pi/2,0,0)
-    o.parent=arm; o.parent_type="BONE"; o.parent_bone="Chest"; o.data.materials.append(mat)
+    bpy.context.view_layer.objects.active=o
+    o.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    o=bpy.context.object
+    o.name="MohAI_Chest_Badge"
+    o.parent=arm; o.parent_type="BONE"; o.parent_bone="Chest"
+    o.data.materials.append(mat)
+    for polygon in o.data.polygons:
+        polygon.use_smooth=True
+    return o
 
 def build_body(arm):
     # The approved reference is a compact, armored white-and-turquoise companion:
