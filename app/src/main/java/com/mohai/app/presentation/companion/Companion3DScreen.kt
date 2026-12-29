@@ -32,7 +32,9 @@ private enum class CompanionAnimation(val clipName: String, val arabicLabel: Str
     WAVE("Wave", "ترحيب"),
     WALK("Walk", "مشي"),
     DANCE("Dance", "رقص"),
-    TALK("Talk", "تحدث")
+    TALK("Talk", "تحدث"),
+    JUMP("Jump", "قفز"),
+    CLIMB("Climb", "تسلق")
 }
 
 @Composable
@@ -86,7 +88,7 @@ fun Companion3DScreen(onBack: () -> Unit) {
             ) {
                 rememberModelInstance(
                     modelLoader,
-                    "models/mohai-main-rigged.glb"
+                    "models/mohai-v2-rigged.glb"
                 )?.let { instance ->
                     ModelNode(
                         modelInstance = instance,
