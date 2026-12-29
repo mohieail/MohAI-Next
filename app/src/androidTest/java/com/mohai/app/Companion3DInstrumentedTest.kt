@@ -41,7 +41,7 @@ class Companion3DInstrumentedTest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario.use {
-val previewEntry = device.wait(
+            val previewEntry = device.wait(
                 Until.findObject(By.text("فتح معاينة الشخصية")),
                 5_000
             ) ?: device.wait(
@@ -80,7 +80,7 @@ val previewEntry = device.wait(
 
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario.use {
-val scroller = UiScrollable(UiSelector().scrollable(true))
+            val scroller = UiScrollable(UiSelector().scrollable(true))
             scroller.scrollTextIntoView("تشغيل الروبوت العائم")
             val startButton = device.wait(
                 Until.findObject(By.text("تشغيل الروبوت العائم")),
@@ -128,7 +128,9 @@ val scroller = UiScrollable(UiSelector().scrollable(true))
                 val animationButton = device.wait(Until.findObject(By.text(label)), 3_000)
                 assertNotNull("Floating animation '$label' should be visible without scrolling", animationButton)
                 animationButton.click()
-Thread.sleep(200)
+                // The embedded 3D surface may continue rendering frames; the explicit
+                // animation-state wait below is more reliable than waiting for global idleness.
+                Thread.sleep(200)
                 // Compose accessibility nodes inside TYPE_APPLICATION_OVERLAY are not
                 // consistently exposed to UiAutomator. Verify the renderer's own state log
                 // instead of treating a missing accessibility node as a failed animation.
