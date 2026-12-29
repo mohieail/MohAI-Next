@@ -150,6 +150,7 @@ class MohAICharacterCatalogRepository(private val context: Context) {
             displayName = root.getString("displayName"),
             modelAssetPath = resolvedModelPath,
             rigVersion = rig.getInt("version"),
+            rigType = rig.getString("type"),
             requiredBones = rig.getJSONArray("requiredBones").toStringSet(),
             animationClips = root.getJSONArray("animations").toStringSet(),
             accessorySlots = rig.getJSONArray("accessorySlots").toStringSet(),
