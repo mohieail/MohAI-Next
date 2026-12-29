@@ -4,6 +4,10 @@ import android.content.Context
 import android.net.Uri
 import org.json.JSONObject
 import java.io.File
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.charset.StandardCharsets
 import java.util.zip.ZipInputStream
 
 data class MohAICharacterCatalogResult(
@@ -54,7 +58,9 @@ class MohAICharacterCatalogRepository(private val context: Context) {
                 val model = File(directory, relativeModel).canonicalFile
                 require(model.path.startsWith(directory.canonicalPath + File.separator)) { "Model path escapes character pack" }
                 require(model.isFile && model.extension.equals("glb", true)) { "GLB model is missing" }
-                profiles += parseProfile(root, Uri.fromFile(model).toString())
+                val profile = parseProfile(root, Uri.fromFile(model).toString())
+                validateGlb(model, profile)
+                profiles += profile
             }.onFailure { errors += "${directory.name}: ${it.message ?: "invalid installed character"}" }
         }
 
@@ -114,6 +120,7 @@ class MohAICharacterCatalogRepository(private val context: Context) {
             val duplicate = load().profiles.any { it.id == id }
             require(!duplicate) { "Character id '$id' already exists" }
             val profile = parseProfile(json, Uri.fromFile(model).toString())
+            validateGlb(model, profile)
 
             val destination = File(root, id)
             require(!destination.exists()) { "Character pack destination already exists" }
@@ -139,6 +146,70 @@ class MohAICharacterCatalogRepository(private val context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(SELECTED_ID, characterId).apply()
         return true
+    }
+
+    /** Validate the imported GLB's real nodes, skin joints, animation tracks and skin attributes. */
+    private fun validateGlb(file: File, profile: MohAICharacterProfile) {
+        RandomAccessFile(file, "r").use { input ->
+            require(input.length() >= 20L) { "GLB is too small" }
+            val header = ByteArray(20)
+            input.readFully(header)
+            val bytes = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
+            require(bytes.int == 0x46546C67) { "Invalid GLB magic" }
+            require(bytes.int == 2) { "Only GLB version 2 is supported" }
+            require(bytes.int.toLong() == input.length()) { "GLB length does not match its header" }
+            val jsonLength = bytes.int
+            require(bytes.int == 0x4E4F534A) { "GLB JSON chunk is missing" }
+            require(jsonLength > 0 && jsonLength <= input.length() - 20) { "Invalid GLB JSON chunk length" }
+            val jsonBytes = ByteArray(jsonLength)
+            input.readFully(jsonBytes)
+            val document = JSONObject(String(jsonBytes, StandardCharsets.UTF_8).trim())
+            val nodes = document.getJSONArray("nodes")
+            val nodeNames = (0 until nodes.length()).mapNotNull { nodes.getJSONObject(it).optString("name").takeIf { name -> name.isNotBlank() } }.toSet()
+            val missingBones = profile.requiredBones - nodeNames
+            require(missingBones.isEmpty()) { "GLB is missing declared bones: " + missingBones.joinToString() }
+
+            val animations = document.optJSONArray("animations") ?: error("GLB has no animation clips")
+            val clipNames = (0 until animations.length()).map { animations.getJSONObject(it).optString("name") }.toSet()
+            val missingClips = profile.animationClips - clipNames
+            require(missingClips.isEmpty()) { "GLB is missing declared clips: " + missingClips.joinToString() }
+            for (index in 0 until animations.length()) {
+                val animation = animations.getJSONObject(index)
+                require(animation.optJSONArray("channels")?.length()?.let { it > 0 } == true) {
+                    "Animation " + animation.optString("name") + " has no channels"
+                }
+                require(animation.optJSONArray("samplers")?.length()?.let { it > 0 } == true) {
+                    "Animation " + animation.optString("name") + " has no samplers"
+                }
+            }
+
+            val skins = document.optJSONArray("skins") ?: error("GLB has no skin")
+            require(skins.length() > 0) { "GLB has no skin" }
+            val joints = skins.getJSONObject(0).getJSONArray("joints")
+            val jointNames = (0 until joints.length()).map { jointIndex ->
+                nodes.getJSONObject(joints.getInt(jointIndex)).optString("name")
+            }.toSet()
+            require(profile.requiredBones.all { it in jointNames }) { "Declared bones are not all part of the skin" }
+
+            val accessors = document.getJSONArray("accessors")
+            val meshes = document.getJSONArray("meshes")
+            var skinnedMeshCount = 0
+            for (nodeIndex in 0 until nodes.length()) {
+                val node = nodes.getJSONObject(nodeIndex)
+                if (!node.has("skin") || !node.has("mesh")) continue
+                skinnedMeshCount++
+                val primitives = meshes.getJSONObject(node.getInt("mesh")).getJSONArray("primitives")
+                for (primitiveIndex in 0 until primitives.length()) {
+                    val attributes = primitives.getJSONObject(primitiveIndex).getJSONObject("attributes")
+                    for (semantic in listOf("JOINTS_0", "WEIGHTS_0")) {
+                        require(attributes.has(semantic)) { "Skinned primitive is missing " + semantic }
+                        val accessor = accessors.getJSONObject(attributes.getInt(semantic))
+                        require(accessor.optInt("count", 0) > 0) { "Empty " + semantic + " accessor" }
+                    }
+                }
+            }
+            require(skinnedMeshCount > 0) { "GLB has no mesh bound to the skin" }
+        }
     }
 
     private fun parseProfile(root: JSONObject, resolvedModelPath: String): MohAICharacterProfile {
