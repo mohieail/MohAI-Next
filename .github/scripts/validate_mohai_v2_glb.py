@@ -31,6 +31,9 @@ if not doc.get("skins"): raise SystemExit("FAIL: GLB has no skin")
 skin=doc["skins"][0]
 if len(skin.get("joints",[])) < len(required):
     raise SystemExit("FAIL: skin does not contain the full humanoid rig")
+joint_names={nodes[index].get("name") for index in skin.get("joints",[]) if index < len(nodes)}
+if not required.issubset(joint_names):
+    raise SystemExit("FAIL: required rig bones are not all bound to the skin")
 # Only nodes explicitly bound to a glTF skin must carry joint/weight attributes.
 # Static presentation meshes (e.g. a chest wordmark) are allowed to remain unskinned.
 skinned_mesh_indices={n.get("mesh") for n in nodes if "skin" in n and "mesh" in n}
