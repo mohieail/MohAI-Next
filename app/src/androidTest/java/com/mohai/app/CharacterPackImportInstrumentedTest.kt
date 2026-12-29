@@ -10,7 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mohai.app.domain.companion.MohAICharacterCatalogRepository
 import io.github.sceneview.SceneView
@@ -62,21 +62,21 @@ class CharacterPackImportInstrumentedTest {
             assertTrue("Imported GLB must have content", modelFile.length() > 20L)
             assertTrue(repository.load().profiles.any { it.id == characterId })
 
-            lateinit var renderedState: androidx.compose.runtime.MutableState<Boolean>
             composeRule.setContent {
                 var rendered by remember { mutableStateOf(false) }
-                renderedState = remember { mutableStateOf(false) }
                 val path = imported.modelAssetPath
                 SceneView(modifier = Modifier.fillMaxSize()) {
                     rememberModelInstance(modelLoader, path)?.let { instance ->
-                        LaunchedEffect(instance) { rendered = true; renderedState.value = true }
+                        LaunchedEffect(instance) { rendered = true }
                         ModelNode(modelInstance = instance, scaleToUnits = 1f)
                     }
                 }
                 if (rendered) Text("IMPORTED_CHARACTER_RENDERED")
             }
-            composeRule.waitUntil(30_000) { renderedState.value }
-            composeRule.onNodeWithText("IMPORTED_CHARACTER_RENDERED").assertExists()
+            composeRule.waitUntil(30_000) {
+                composeRule.onAllNodesWithText("IMPORTED_CHARACTER_RENDERED")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
         } finally {
             installedDirectory.deleteRecursively()
             pack.delete()
