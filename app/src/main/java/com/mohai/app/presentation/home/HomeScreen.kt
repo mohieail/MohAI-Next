@@ -1,6 +1,9 @@
 package com.mohai.app.presentation.home
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -50,7 +53,7 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var destination by remember { mutableStateOf("home") }
     var overlayPermission by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
-    var overlayRunning by remember { mutableStateOf(false) }
+    var overlayRunning by remember { mutableStateOf(CompanionOverlayService.isRunning(context)) }
     val chatRepository = remember { LocalChatRepository(context) }
     val settingsRepository = remember { LocalSettingsRepository(context) }
 
@@ -79,10 +82,31 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 overlayPermission = Settings.canDrawOverlays(context)
+                overlayRunning = CompanionOverlayService.isRunning(context)
             }
         }
+        val stateReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action == CompanionOverlayService.ACTION_STATE) {
+                    overlayRunning = intent.getBooleanExtra(
+                        CompanionOverlayService.EXTRA_RUNNING,
+                        false
+                    )
+                }
+            }
+        }
+        val filter = IntentFilter(CompanionOverlayService.ACTION_STATE)
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(stateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            context.registerReceiver(stateReceiver, filter)
+        }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            runCatching { context.unregisterReceiver(stateReceiver) }
+        }
     }
 
     Surface(
@@ -248,8 +272,7 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
                                     } else {
                                         context.startService(serviceIntent)
                                     }
-                                    overlayRunning = true
-                                    Toast.makeText(context, "تم إرسال أمر تشغيل موهاي العائم", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "تم إرسال طلب تشغيل موهاي؛ ستتحدث الحالة بعد ظهور النافذة فعلياً.", Toast.LENGTH_SHORT).show()
                                 } catch (failure: RuntimeException) {
                                     overlayRunning = false
                                     Toast.makeText(context, "تعذر تشغيل الروبوت: ${failure.localizedMessage ?: "خطأ في النظام"}", Toast.LENGTH_LONG).show()
@@ -262,7 +285,6 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 context.stopService(Intent(context, CompanionOverlayService::class.java))
-                                overlayRunning = false
                             }
                         ) {
                             Text("إيقاف الروبوت العائم")
