@@ -74,10 +74,15 @@ fun Companion3DScreen(onBack: () -> Unit) {
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onBack) { Text("رجوع") }
-                Text(
-                    selectedCharacter?.displayName ?: "شخصية موهاي ثلاثية الأبعاد",
-                    style = MaterialTheme.typography.titleLarge
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "شخصية موهاي ثلاثية الأبعاد",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    selectedCharacter?.displayName?.let { name ->
+                        Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
 
             Text(
