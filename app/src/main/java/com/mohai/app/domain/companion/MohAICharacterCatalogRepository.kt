@@ -49,7 +49,7 @@ class MohAICharacterCatalogRepository(private val context: Context) {
             }
 
         val installedRoot = File(context.filesDir, "characters")
-        installedRoot.listFiles()?.filter { it.isDirectory }?.sortedBy { it.name }?.forEach { directory ->
+        installedRoot.listFiles()?.filter { it.isDirectory && !it.name.startsWith(".") }?.sortedBy { it.name }?.forEach { directory ->
             runCatching {
                 val manifest = File(directory, "manifest.json")
                 require(manifest.isFile) { "manifest.json is missing" }
@@ -233,8 +233,9 @@ class MohAICharacterCatalogRepository(private val context: Context) {
     }
 
     private fun safeRelativePath(path: String): String {
-        require(path.isNotBlank() && !path.startsWith("/") && !path.contains("\\")) { "Invalid pack file path" }
-        val parts = path.split("/")
+        val normalized = path.trimEnd('/')
+        require(normalized.isNotBlank() && !normalized.startsWith("/") && !normalized.contains("\\")) { "Invalid pack file path" }
+        val parts = normalized.split("/")
         require(parts.none { it.isBlank() || it == "." || it == ".." }) { "Unsafe pack file path" }
         return parts.joinToString(File.separator)
     }
