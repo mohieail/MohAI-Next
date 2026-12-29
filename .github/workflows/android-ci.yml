@@ -2,9 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, "feature/robot-customization-settings"]
   pull_request:
-    branches: [main, develop]
+    branches: ["**"]
   workflow_dispatch:
 
 permissions:

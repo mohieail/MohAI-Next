@@ -15,12 +15,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.semantics.contentDescription
@@ -39,6 +41,22 @@ private enum class FloatingAnimation(val clipName: String, val label: String) {
 /** Rigged GLB avatar rendered inside the user-started Android system overlay. */
 @Composable
 fun FloatingCompanion3DContent() {
+    val context = LocalContext.current
+    val robotPrefs = remember {
+        context.getSharedPreferences("mohai_robot_customization", android.content.Context.MODE_PRIVATE)
+    }
+    var robotScale by remember { mutableStateOf(robotPrefs.getFloat("size", 1f)) }
+    var accentColor by remember { mutableStateOf(readRobotAccent(robotPrefs.getString("color", "الأبيض والفيروزي الأصلي"))) }
+    DisposableEffect(robotPrefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            when (key) {
+                "size" -> robotScale = prefs.getFloat("size", 1f)
+                "color" -> accentColor = readRobotAccent(prefs.getString("color", "الأبيض والفيروزي الأصلي"))
+            }
+        }
+        robotPrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { robotPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val engineCreator = remember {
         { sharedContext: EGLContext ->
             try {
@@ -76,6 +94,7 @@ fun FloatingCompanion3DContent() {
                 },
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
+            Text("MohAI", modifier = Modifier.fillMaxWidth(), color = accentColor, style = MaterialTheme.typography.labelSmall)
             SceneView(
                 engine = engine,
                 autoFitContent = true,
@@ -93,7 +112,7 @@ fun FloatingCompanion3DContent() {
                         autoAnimate = false,
                         animationName = animation.clipName,
                         animationLoop = true,
-                        scaleToUnits = 1.55f,
+                        scaleToUnits = 1.55f * robotScale,
                         centerOrigin = io.github.sceneview.math.Position(0f, 0f, 0f)
                     )
                 }
@@ -138,7 +157,7 @@ fun FloatingCompanion3DContent() {
                                     modifier = buttonModifier,
                                     onClick = selectAnimation,
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFF245B9B),
+                                        containerColor = accentColor.copy(alpha = 0.88f),
                                         contentColor = Color.White
                                     )
                                 ) {
@@ -151,7 +170,7 @@ fun FloatingCompanion3DContent() {
                                     colors = ButtonDefaults.outlinedButtonColors(
                                         contentColor = Color.White
                                     ),
-                                    border = BorderStroke(1.dp, Color(0xFF77B9FF))
+                                    border = BorderStroke(1.dp, accentColor)
                                 ) {
                                     Text(option.label, style = MaterialTheme.typography.labelMedium)
                                 }
@@ -165,4 +184,14 @@ fun FloatingCompanion3DContent() {
             }
         }
     }
+}
+
+
+private fun readRobotAccent(label: String?): Color = when (label) {
+    "أزرق سماوي" -> Color(0xFF38A9FF)
+    "بنفسجي" -> Color(0xFF9B7BFF)
+    "أخضر" -> Color(0xFF35C98A)
+    "وردي" -> Color(0xFFFF79B8)
+    "ذهبي" -> Color(0xFFFFC857)
+    else -> Color(0xFF18D9E8)
 }

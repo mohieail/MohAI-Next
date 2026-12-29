@@ -46,6 +46,12 @@ fun SettingsScreen(
     var hasGeminiKey by remember { mutableStateOf(vault.hasKey()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var infoMessage by remember { mutableStateOf<String?>(null) }
+    var showRobotCustomization by remember { mutableStateOf(false) }
+
+    if (showRobotCustomization) {
+        RobotCustomizationScreen(onBack = { showRobotCustomization = false })
+        return
+    }
 
     LaunchedEffect(repository) {
         loaded = false
@@ -87,6 +93,16 @@ fun SettingsScreen(
             if (!loaded && errorMessage == null) {
                 Text("جارٍ تحميل الإعدادات…")
             } else if (loaded) {
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { showRobotCustomization = true }
+                ) {
+                    Text("🤖 تخصيص الروبوت المنبثق")
+                }
+                Text(
+                    "الشخصيات والألوان والملابس والأحذية والقبعات والحجم ومسارات الحركة.",
+                    style = MaterialTheme.typography.bodySmall
+                )
                 SettingSwitch("المظهر الداكن", settings.darkThemeEnabled) {
                     save(settings.copy(darkThemeEnabled = it))
                     onDarkThemeChanged(it)
