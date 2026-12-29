@@ -156,20 +156,26 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall
                 )
                 SettingSwitch(
-                    "أوافق على استخدام الطبقة المجانية فقط، وأؤكد أن مشروع Google AI Studio مؤهل لها ولا توجد فوترة مفعّلة عليه",
+                    "أؤكد أنني تحققت من أهلية مشروعي للطبقة المجانية في Google AI Studio",
                     settings.freeTierOnlyConsent
                 ) {
                     save(settings.copy(freeTierOnlyConsent = it, geminiConnectionEnabled = false))
                 }
+                SettingSwitch(
+                    "أوافق صراحةً على احتمال احتساب رسوم من Google إذا كان مشروعي أو استخدامي خاضعاً للفوترة",
+                    settings.externalApiCostConsent
+                ) {
+                    save(settings.copy(externalApiCostConsent = it, geminiConnectionEnabled = false))
+                }
                 SettingSwitch("السماح بإرسال رسائلي إلى Gemini", settings.geminiConnectionEnabled) {
-                    if (it && (!hasGeminiKey || !settings.freeTierOnlyConsent)) {
-                        errorMessage = "احفظ المفتاح وفعّل موافقة الطبقة المجانية أولاً."
+                    if (it && (!hasGeminiKey || !settings.freeTierOnlyConsent || !settings.externalApiCostConsent)) {
+                        errorMessage = "يلزم حفظ المفتاح وتأكيد أهلية الطبقة المجانية والموافقة المنفصلة على احتمال الرسوم."
                     } else {
                         save(settings.copy(geminiConnectionEnabled = it))
                     }
                 }
                 Text(
-                    "لا يُرسل أي نص إلى Google قبل تفعيل الخيارين أعلاه. عند رفض الطلب أو نفاد الحصة نوقف الاتصال ولا نعيد المحاولة تلقائياً ولا نغيّر النموذج. لا يستطيع التطبيق قراءة حالة الفوترة من Google؛ لذلك لا تستخدم إلا مفتاح مشروع لا توجد عليه فوترة مفعّلة. إذا لم تكن متأكداً، اترك الاتصال متوقفاً.",
+                    "الحماية المالية: التطبيق يثبت نموذجاً واحداً ولا يبدّل إلى نموذج مدفوع، ولا يعيد المحاولة بعد نفاد الحصة أو رفض الطلب. لكنه لا يستطيع قراءة إعدادات فوترة مشروع Google ولا فرض سقف مالي على حسابك. لذلك يبقى الاتصال معطلاً افتراضياً، ولا يُفتح إلا بعد موافقتين منفصلتين: تأكيد الأهلية المجانية، وموافقة صريحة على احتمال الرسوم إذا كانت الفوترة مفعّلة. لإيقاف أي احتمال للرسوم، عطّل الفوترة من Google Cloud ولا تفعّل موافقة احتمال الرسوم هنا.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
