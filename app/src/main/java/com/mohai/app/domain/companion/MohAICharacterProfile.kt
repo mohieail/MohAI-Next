@@ -33,14 +33,15 @@ data class MohAICharacterProfile(
     companion object {
         val REQUIRED_ANIMATIONS = setOf("Idle", "Wave", "Walk", "Dance", "Talk")
         val REQUIRED_BONES = setOf(
-            "Hips", "Spine", "Chest", "Neck", "Head",
+            "Hips", "Spine", "Chest", "Neck", "Head", "Jaw",
             "LeftShoulder", "RightShoulder",
             "LeftUpperArm", "RightUpperArm",
             "LeftForearm", "RightForearm",
             "LeftHand", "RightHand",
             "LeftUpperLeg", "RightUpperLeg",
             "LeftLowerLeg", "RightLowerLeg",
-            "LeftAnkle", "RightAnkle"
+            "LeftAnkle", "RightAnkle", "LeftFoot", "RightFoot", "LeftToe", "RightToe",
+            "LeftThumb", "LeftIndex", "LeftMiddle", "RightThumb", "RightIndex", "RightMiddle"
         )
         val REQUIRED_ACCESSORY_SLOTS = setOf(
             "Headwear", "UpperBody", "Footwear", "ChestBadge"
