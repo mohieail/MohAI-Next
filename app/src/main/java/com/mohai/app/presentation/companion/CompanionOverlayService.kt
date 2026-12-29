@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.util.DisplayMetrics
+import android.util.Log
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
@@ -107,9 +108,40 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
         super.onStartCommand(intent, flags, startId)
         if (intent?.action == ACTION_STOP) {
             stopSelf()
-        } else {
+            return START_NOT_STICKY
+        }
+
+        // Do not enter foreground mode until the user-granted overlay capability
+        // is present. This makes permission failures explicit rather than leaving
+        // a foreground service that never displays the companion window.
+        if (!android.provider.Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "امنح موهاي إذن الظهور فوق التطبيقات أولاً.", Toast.LENGTH_LONG).show()
+            publishOverlayState(false)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+
+        try {
             startAsForegroundService()
             showOverlay()
+        } catch (failure: SecurityException) {
+            Log.e("MohAIOverlay", "Android denied the companion foreground service", failure)
+            Toast.makeText(
+                this,
+                "رفض Android تشغيل الروبوت. تحقق من أذونات خدمة foreground والظهور فوق التطبيقات.",
+                Toast.LENGTH_LONG
+            ).show()
+            publishOverlayState(false)
+            stopSelf(startId)
+        } catch (failure: RuntimeException) {
+            Log.e("MohAIOverlay", "Could not start or attach the companion overlay", failure)
+            Toast.makeText(
+                this,
+                "تعذر تشغيل الروبوت العائم: ${failure.localizedMessage ?: "خطأ في النظام"}",
+                Toast.LENGTH_LONG
+            ).show()
+            publishOverlayState(false)
+            stopSelf(startId)
         }
         return START_NOT_STICKY
     }
