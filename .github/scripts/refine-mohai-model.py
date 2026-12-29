@@ -23,7 +23,7 @@ json_start = 20
 json_end = json_start + json_len
 document = json.loads(raw[json_start:json_end].decode("utf-8"))
 bin_len, bin_type = struct.unpack_from("<I4s", raw, json_end)
-if bin_type != b"BIN\\x00":
+if bin_type != b"BIN\x00":
     raise SystemExit("Missing GLB binary chunk")
 bin_start = json_end + 8
 binary = bytearray(raw[bin_start:bin_start + bin_len])
@@ -80,10 +80,10 @@ if len(changed) < 20:
 json_chunk = json.dumps(document, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 json_chunk += b" " * ((4 - len(json_chunk) % 4) % 4)
 binary_chunk = bytes(binary)
-binary_chunk += b"\\x00" * ((4 - len(binary_chunk) % 4) % 4)
+binary_chunk += b"\x00" * ((4 - len(binary_chunk) % 4) % 4)
 output = bytearray(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(json_chunk) + 8 + len(binary_chunk)))
 output += struct.pack("<I4s", len(json_chunk), b"JSON") + json_chunk
-output += struct.pack("<I4s", len(binary_chunk), b"BIN\\x00") + binary_chunk
+output += struct.pack("<I4s", len(binary_chunk), b"BIN\x00") + binary_chunk
 source.write_bytes(output)
 
 # Re-open the written GLB and verify all five animation clips remain present.
