@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.util.Log
 import com.mohai.app.domain.companion.MohAICharacterCatalogRepository
+import com.mohai.app.presentation.companion.CompanionOverlayService
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -103,6 +104,10 @@ class Companion3DInstrumentedTest {
                 15_000
             )
             assertNotNull("Rigged GLB model should load inside the floating overlay", loadedModel)
+            assertTrue(
+                "Overlay state must become running only after the system window is attached",
+                CompanionOverlayService.isRunning(targetContext)
+            )
 
             val floatingAnimations = listOf(
                 "هدوء" to "Idle",
@@ -194,7 +199,20 @@ class Companion3DInstrumentedTest {
                 5_000
             )
             assertTrue("Floating overlay should be removed after close", removed)
+            val stateCleared = waitUntil(5_000) {
+                !CompanionOverlayService.isRunning(targetContext)
+            }
+            assertTrue("Overlay running state must clear after the window is removed", stateCleared)
         }
+    }
+
+    private fun waitUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (condition()) return true
+            Thread.sleep(100)
+        }
+        return condition()
     }
 
     private fun waitForAnimationState(device: UiDevice, clipName: String, timeoutMs: Long = 8_000): Boolean {
