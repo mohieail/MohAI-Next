@@ -44,8 +44,19 @@ private enum class FloatingAnimation(val clipName: String, val label: String) {
 @Composable
 fun FloatingCompanion3DContent() {
     val context = LocalContext.current
-    val selectedCharacter = remember(context) { MohAICharacterCatalogRepository(context).selectedProfile() }
+    val catalogRepository = remember(context) { MohAICharacterCatalogRepository(context) }
+    val catalogPrefs = remember {
+        context.getSharedPreferences("mohai_character_catalog", android.content.Context.MODE_PRIVATE)
+    }
+    var selectedCharacter by remember { mutableStateOf(catalogRepository.selectedProfile()) }
     val characterModelPath = selectedCharacter?.modelAssetPath ?: "models/mohai-v2-rigged.glb"
+    DisposableEffect(catalogPrefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "selected_character_id") selectedCharacter = catalogRepository.selectedProfile()
+        }
+        catalogPrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { catalogPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val robotPrefs = remember {
         context.getSharedPreferences("mohai_robot_customization", android.content.Context.MODE_PRIVATE)
     }
