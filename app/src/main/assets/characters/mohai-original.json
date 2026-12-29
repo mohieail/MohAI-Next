@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "characterId": "mohai-original",
+  "displayName": "MohAI",
+  "visualReference": "approved-mohai-white-cyan-robot",
+  "modelAsset": "models/mohai-v2-rigged.glb",
+  "rig": {
+    "type": "humanoid",
+    "version": 2,
+    "requiredBones": [
+      "Hips", "Spine", "Chest", "Neck", "Head",
+      "LeftShoulder", "RightShoulder",
+      "LeftUpperArm", "RightUpperArm",
+      "LeftForearm", "RightForearm",
+      "LeftHand", "RightHand",
+      "LeftUpperLeg", "RightUpperLeg",
+      "LeftLowerLeg", "RightLowerLeg",
+      "LeftAnkle", "RightAnkle"
+    ],
+    "accessorySlots": ["Headwear", "UpperBody", "Footwear", "ChestBadge"]
+  },
+  "animations": ["Idle", "Wave", "Walk", "Dance", "Talk", "Jump", "Climb"],
+  "face": {
+    "expressions": ["Neutral", "Happy", "Curious", "Surprised", "Listening"],
+    "lipSync": true
+  },
+  "branding": {
+    "text": "MohAI",
+    "placement": "small chest badge",
+    "preserveOriginalPalette": true
+  },
+  "status": "new-rig-contract-awaiting-runtime-asset-validation"
+}
