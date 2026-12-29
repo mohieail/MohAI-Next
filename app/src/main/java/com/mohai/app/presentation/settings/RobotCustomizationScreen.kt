@@ -1,6 +1,7 @@
 package com.mohai.app.presentation.settings
 
 import android.content.Context
+import com.mohai.app.domain.companion.MohAICharacterCatalogRepository
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,19 +61,17 @@ private val movementModes = listOf(
 fun RobotCustomizationScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(ROBOT_PREFS, Context.MODE_PRIVATE) }
-    var character by remember { mutableStateOf(prefs.getString("character", "MohAI الأساسي") ?: "MohAI الأساسي") }
+    val catalogRepository = remember(context) { MohAICharacterCatalogRepository(context) }
+    val catalogResult = remember(context) { catalogRepository.load() }
+    var selectedCharacterId by remember {
+        mutableStateOf(catalogRepository.selectedProfile()?.id ?: "mohai-original")
+    }
     var color by remember { mutableStateOf(prefs.getString("color", robotColors.first().first) ?: robotColors.first().first) }
     var outfit by remember { mutableStateOf(prefs.getString("outfit", "الافتراضي") ?: "الافتراضي") }
     var shoes by remember { mutableStateOf(prefs.getString("shoes", "الحذاء الأصلي") ?: "الحذاء الأصلي") }
     var hat by remember { mutableStateOf(prefs.getString("hat", "بدون قبعة") ?: "بدون قبعة") }
     var size by remember { mutableStateOf(prefs.getFloat("size", 1f)) }
     var movement by remember { mutableStateOf(prefs.getString("movement", movementModes[1]) ?: movementModes[1]) }
-    var newCharacterName by remember { mutableStateOf("") }
-    val extraCharacters = remember {
-        mutableStateListOf<String>().apply {
-            addAll(prefs.getStringSet("extra_characters", emptySet())?.toList()?.sorted() ?: emptyList())
-        }
-    }
 
     fun saveString(key: String, value: String) {
         prefs.edit().putString(key, value).apply()
@@ -91,40 +90,29 @@ fun RobotCustomizationScreen(onBack: () -> Unit) {
                 }
             }
 
-            CustomizationCard("1 · شكل الروبوت المنبثق", "اختر الشخصية التي تظهر فوق التطبيقات.") {
-                Text("الشخصية المعتمدة", style = MaterialTheme.typography.labelLarge)
-                CharacterChoice("MohAI الأساسي", character == "MohAI الأساسي") {
-                    character = "MohAI الأساسي"; saveString("character", character)
+            CustomizationCard("1 · شكل الروبوت المنبثق", "اختر شخصية مسجلة فعليًا في كتالوج MohAI.") {
+                if (catalogResult.profiles.isEmpty()) {
+                    Text("لا توجد شخصيات صالحة في الكتالوج حاليًا.", color = MaterialTheme.colorScheme.error)
                 }
-                extraCharacters.forEach { name ->
-                    CharacterChoice(name, character == name) {
-                        character = name; saveString("character", character)
+                catalogResult.profiles.forEach { profile ->
+                    CharacterChoice(
+                        "${profile.displayName} · ${profile.id}",
+                        selectedCharacterId == profile.id
+                    ) {
+                        if (catalogRepository.select(profile.id)) {
+                            selectedCharacterId = profile.id
+                            saveString("character_id", profile.id)
+                        }
                     }
                 }
-                Text("إضافة شخصيات جديدة", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(
-                    value = newCharacterName,
-                    onValueChange = { newCharacterName = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("اسم الشخصية الجديدة") },
-                    singleLine = true
-                )
-                Button(
-                    enabled = newCharacterName.isNotBlank() && newCharacterName.trim() !in extraCharacters,
-                    onClick = {
-                        val name = newCharacterName.trim()
-                        extraCharacters.add(name)
-                        prefs.edit().putStringSet("extra_characters", extraCharacters.toSet()).apply()
-                        character = name
-                        saveString("character", character)
-                        newCharacterName = ""
-                    }
-                ) { Text("إضافة إلى قائمة الشخصيات") }
                 Text(
-                    "ملاحظة: هذه الخطوة تسجل اسم الشخصية في المعرض فقط. تفعيل مجسم GLB جديد واختياره فعلياً يحتاج استيراد ملف الشخصية وربطه بمحرك العرض في مرحلة لاحقة.",
+                    "الشخصية الجديدة لا تُضاف بمجرد كتابة اسمها. يجب أن تتضمن حزمة الشخصية ملف manifest ومجسم GLB وهيكلًا وحركات متوافقة؛ بعدها تظهر هنا تلقائيًا دون تعديل محرك العرض.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                catalogResult.errors.forEach { error ->
+                    Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
             }
 
             CustomizationCard("2 · ألوان الروبوت المنبثق", "اختر لون الإضاءة الثانوية. تبقى الهوية البيضاء والفيروزية هي الوضع الأصلي.") {
