@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
 import android.util.Log
+import com.mohai.app.domain.companion.MohAICharacterCatalogRepository
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -17,10 +18,23 @@ import java.io.FileOutputStream
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Companion3DInstrumentedTest {
+    @Test
+    fun characterCatalogLoadsOfficialProfileAndPersistsSelection() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val repository = MohAICharacterCatalogRepository(context)
+        val catalog = repository.load()
+        assertTrue("Catalog errors: ${catalog.errors}", catalog.errors.isEmpty())
+        val official = catalog.profiles.firstOrNull { it.id == "mohai-original" }
+        assertNotNull("Official MohAI profile should be available", official)
+        assertTrue(repository.select("mohai-original"))
+        assertEquals("mohai-original", repository.selectedProfile()?.id)
+    }
+
     @Test
     fun companionPreviewOpensAndAnimationChoicesRespond() {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
