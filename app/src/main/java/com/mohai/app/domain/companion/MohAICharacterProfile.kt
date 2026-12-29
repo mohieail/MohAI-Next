@@ -9,6 +9,7 @@ data class MohAICharacterProfile(
     val displayName: String,
     val modelAssetPath: String,
     val rigVersion: Int,
+    val rigType: String,
     val requiredBones: Set<String>,
     val animationClips: Set<String>,
     val accessorySlots: Set<String>,
@@ -19,11 +20,10 @@ data class MohAICharacterProfile(
         if (displayName.isBlank()) add("Character display name is required")
         if (!modelAssetPath.endsWith(".glb")) add("Character model must be a GLB asset")
         if (rigVersion < 1) add("Rig version must be positive")
+        if (rigType.isBlank()) add("Rig type is required")
+        if (requiredBones.isEmpty()) add("At least one rig bone must be declared")
         REQUIRED_ANIMATIONS.filterNot(animationClips::contains).forEach {
             add("Missing required animation clip: $it")
-        }
-        REQUIRED_BONES.filterNot(requiredBones::contains).forEach {
-            add("Missing required bone: $it")
         }
         REQUIRED_ACCESSORY_SLOTS.filterNot(accessorySlots::contains).forEach {
             add("Missing accessory slot: $it")
@@ -56,6 +56,7 @@ object MohAICharacterCatalog {
         displayName = "MohAI",
         modelAssetPath = "models/mohai-v2-rigged.glb",
         rigVersion = 2,
+        rigType = "humanoid-plus-articulated-hands-face-feet",
         requiredBones = MohAICharacterProfile.REQUIRED_BONES,
         animationClips = setOf("Idle", "Wave", "Walk", "Dance", "Talk", "Jump", "Climb"),
         accessorySlots = MohAICharacterProfile.REQUIRED_ACCESSORY_SLOTS,
