@@ -28,6 +28,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.mohai.app.domain.companion.MohAICharacterCatalogRepository
 import com.google.android.filament.Engine
 import io.github.sceneview.SceneView
 import io.github.sceneview.rememberEngine
@@ -43,6 +44,8 @@ private enum class FloatingAnimation(val clipName: String, val label: String) {
 @Composable
 fun FloatingCompanion3DContent() {
     val context = LocalContext.current
+    val selectedCharacter = remember(context) { MohAICharacterCatalogRepository(context).selectedProfile() }
+    val characterModelPath = selectedCharacter?.modelAssetPath ?: "models/mohai-v2-rigged.glb"
     val robotPrefs = remember {
         context.getSharedPreferences("mohai_robot_customization", android.content.Context.MODE_PRIVATE)
     }
@@ -95,7 +98,7 @@ fun FloatingCompanion3DContent() {
                 },
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text("MohAI", modifier = Modifier.fillMaxWidth(), color = accentColor, style = MaterialTheme.typography.labelSmall)
+            Text(selectedCharacter?.displayName ?: "MohAI", modifier = Modifier.fillMaxWidth(), color = accentColor, style = MaterialTheme.typography.labelSmall)
             SceneView(
                 engine = engine,
                 autoFitContent = true,
@@ -103,7 +106,7 @@ fun FloatingCompanion3DContent() {
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                rememberModelInstance(modelLoader, "models/mohai-v2-rigged.glb")?.let { instance ->
+                rememberModelInstance(modelLoader, characterModelPath)?.let { instance ->
                     LaunchedEffect(instance) {
                         modelLoaded = true
                         Log.i("MohAI3D", "Floating rigged GLB model loaded successfully")
