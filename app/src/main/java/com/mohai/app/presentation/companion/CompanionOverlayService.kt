@@ -272,6 +272,7 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
             overlayLifecycleOwner.moveToResumed()
             overlayView = container
             overlayParams = params
+            publishOverlayState(true)
         } catch (_: SecurityException) {
             Toast.makeText(this, "تعذر عرض موهاي. تحقق من إذن الظهور فوق التطبيقات.", Toast.LENGTH_LONG).show()
             stopSelf()
@@ -350,14 +351,34 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
         }
         overlayView = null
         overlayParams = null
+        publishOverlayState(false)
         overlayViewModelStore.clear()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
 
+    private fun publishOverlayState(running: Boolean) {
+        getSharedPreferences(OVERLAY_PREFS, MODE_PRIVATE).edit()
+            .putBoolean(OVERLAY_RUNNING, running)
+            .apply()
+        sendBroadcast(
+            Intent(ACTION_STATE)
+                .setPackage(packageName)
+                .putExtra(EXTRA_RUNNING, running)
+        )
+    }
+
     companion object {
         const val ACTION_STOP = "com.mohai.app.action.STOP_COMPANION_OVERLAY"
+        const val ACTION_STATE = "com.mohai.app.action.COMPANION_OVERLAY_STATE"
+        const val EXTRA_RUNNING = "running"
+        private const val OVERLAY_PREFS = "mohai_overlay_state"
+        private const val OVERLAY_RUNNING = "running"
         private const val NOTIFICATION_CHANNEL_ID = "mohai_companion_overlay"
         private const val NOTIFICATION_ID = 4101
+
+        fun isRunning(context: android.content.Context): Boolean =
+            context.getSharedPreferences(OVERLAY_PREFS, android.content.Context.MODE_PRIVATE)
+                .getBoolean(OVERLAY_RUNNING, false)
     }
 }
