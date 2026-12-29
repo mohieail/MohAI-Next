@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
@@ -62,11 +63,13 @@ fun FloatingCompanion3DContent() {
     }
     var robotScale by remember { mutableStateOf(robotPrefs.getFloat("size", 1f)) }
     var accentColor by remember { mutableStateOf(readRobotAccent(robotPrefs.getString("color", "الأبيض والفيروزي الأصلي"))) }
+    var movementMode by remember { mutableStateOf(robotPrefs.getString("movement", "هادئ") ?: "هادئ") }
     DisposableEffect(robotPrefs) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
             when (key) {
                 "size" -> robotScale = prefs.getFloat("size", 1f)
                 "color" -> accentColor = readRobotAccent(prefs.getString("color", "الأبيض والفيروزي الأصلي"))
+                "movement" -> movementMode = prefs.getString("movement", "هادئ") ?: "هادئ"
             }
         }
         robotPrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -96,6 +99,36 @@ fun FloatingCompanion3DContent() {
     }
     LaunchedEffect(animation) {
         Log.i("MohAI3D", "Floating animation state: ${animation.clipName}")
+    }
+    LaunchedEffect(movementMode) {
+        when (movementMode) {
+            "عشوائي" -> {
+                val sequence = listOf(
+                    FloatingAnimation.IDLE,
+                    FloatingAnimation.WAVE,
+                    FloatingAnimation.WALK,
+                    FloatingAnimation.DANCE,
+                    FloatingAnimation.TALK
+                )
+                var index = 0
+                while (true) {
+                    animation = sequence[index % sequence.size]
+                    index++
+                    delay(4_000)
+                }
+            }
+            "القفز والتعلّق بأيقونات التطبيقات والتسلق بحبل افتراضي" -> {
+                while (true) {
+                    animation = FloatingAnimation.JUMP
+                    delay(2_500)
+                    animation = FloatingAnimation.CLIMB
+                    delay(2_500)
+                }
+            }
+            "هادئ" -> animation = FloatingAnimation.IDLE
+            "تفاعلي مع المستخدم" -> animation = FloatingAnimation.WAVE
+            "رسم مسار باليد" -> animation = FloatingAnimation.IDLE
+        }
     }
 
     MaterialTheme {
