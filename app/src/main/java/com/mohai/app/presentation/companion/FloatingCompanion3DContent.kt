@@ -91,6 +91,9 @@ fun FloatingCompanion3DContent() {
     var animation by remember { mutableStateOf(FloatingAnimation.IDLE) }
     var modelLoaded by remember { mutableStateOf(false) }
 
+    LaunchedEffect(characterModelPath) {
+        modelLoaded = false
+    }
     LaunchedEffect(animation) {
         Log.i("MohAI3D", "Floating animation state: ${animation.clipName}")
     }
