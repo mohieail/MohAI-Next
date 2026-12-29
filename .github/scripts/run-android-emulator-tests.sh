@@ -16,8 +16,8 @@ evidence_count=$(find "$evidence_root" -type f -name '*.png' 2>/dev/null | wc -l
 echo "Collected animation evidence PNG files: $evidence_count"
 find "$evidence_root" -type f -name '*.png' -print 2>/dev/null
 
-if [ "$evidence_count" -ne 10 ]; then
-  echo "::error::Expected 10 animation evidence PNG files, found $evidence_count."
+if [ "$evidence_count" -ne 14 ]; then
+  echo "::error::Expected 14 animation evidence PNG files, found $evidence_count."
   exit 1
 fi
 

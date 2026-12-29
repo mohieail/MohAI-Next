@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import android.opengl.EGLContext
 import android.util.Log
+import com.mohai.app.domain.companion.MohAICharacterCatalogRepository
 import com.google.android.filament.Engine
 import io.github.sceneview.SceneView
 import io.github.sceneview.rememberModelInstance
@@ -32,11 +33,16 @@ private enum class CompanionAnimation(val clipName: String, val arabicLabel: Str
     WAVE("Wave", "ترحيب"),
     WALK("Walk", "مشي"),
     DANCE("Dance", "رقص"),
-    TALK("Talk", "تحدث")
+    TALK("Talk", "تحدث"),
+    JUMP("Jump", "قفز"),
+    CLIMB("Climb", "تسلق")
 }
 
 @Composable
 fun Companion3DScreen(onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val selectedCharacter = remember(context) { MohAICharacterCatalogRepository(context).selectedProfile() }
+    val characterModelPath = selectedCharacter?.modelAssetPath ?: "models/mohai-v2-rigged.glb"
     // Vulkan avoids the OpenGL uniform-vector ceiling that crashed the rigged avatar
     // on the Android emulator's SwiftShader driver. Keep OpenGL as a compatibility
     // fallback for devices that cannot initialize Vulkan.
@@ -68,10 +74,15 @@ fun Companion3DScreen(onBack: () -> Unit) {
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onBack) { Text("رجوع") }
-                Text(
-                    "شخصية موهاي ثلاثية الأبعاد",
-                    style = MaterialTheme.typography.titleLarge
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "شخصية موهاي ثلاثية الأبعاد",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    selectedCharacter?.displayName?.let { name ->
+                        Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
 
             Text(
@@ -86,7 +97,7 @@ fun Companion3DScreen(onBack: () -> Unit) {
             ) {
                 rememberModelInstance(
                     modelLoader,
-                    "models/mohai-main-rigged.glb"
+                    characterModelPath
                 )?.let { instance ->
                     ModelNode(
                         modelInstance = instance,

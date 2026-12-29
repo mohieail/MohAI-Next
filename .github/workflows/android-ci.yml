@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main, develop, "feature/robot-customization-settings"]
+    branches: [main, develop, "feature/robot-customization-settings", "rebuild/character-system-v2"]
   pull_request:
     branches: ["**"]
   workflow_dispatch:
@@ -40,8 +40,13 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Refine MohAI mascot proportions
-        run: python3 .github/scripts/refine-mohai-model.py
+      - name: Build new MohAI humanoid character and animation rig
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+          blender --background --python-expr 'import numpy; print("BLENDER_NUMPY_OK", numpy.__version__)'
+          blender --background --python .github/scripts/build_mohai_v2_character.py -- --output app/src/main/assets/models/mohai-v2-rigged.glb
+          python3 .github/scripts/validate_mohai_v2_glb.py app/src/main/assets/models/mohai-v2-rigged.glb
 
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --no-daemon
@@ -88,6 +93,14 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Upload new MohAI v2 rigged character
+        uses: actions/upload-artifact@v4
+        with:
+          name: mohai-v2-rigged-character
+          path: app/src/main/assets/models/mohai-v2-rigged.glb
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload refined MohAI 3D model
         uses: actions/upload-artifact@v4
