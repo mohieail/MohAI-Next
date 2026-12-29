@@ -41,9 +41,7 @@ class Companion3DInstrumentedTest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario.use {
-            device.waitForIdle()
-
-            val previewEntry = device.wait(
+val previewEntry = device.wait(
                 Until.findObject(By.text("فتح معاينة الشخصية")),
                 5_000
             ) ?: device.wait(
@@ -82,9 +80,7 @@ class Companion3DInstrumentedTest {
 
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario.use {
-            device.waitForIdle()
-
-            val scroller = UiScrollable(UiSelector().scrollable(true))
+val scroller = UiScrollable(UiSelector().scrollable(true))
             scroller.scrollTextIntoView("تشغيل الروبوت العائم")
             val startButton = device.wait(
                 Until.findObject(By.text("تشغيل الروبوت العائم")),
@@ -132,8 +128,7 @@ class Companion3DInstrumentedTest {
                 val animationButton = device.wait(Until.findObject(By.text(label)), 3_000)
                 assertNotNull("Floating animation '$label' should be visible without scrolling", animationButton)
                 animationButton.click()
-                device.waitForIdle()
-                Thread.sleep(200)
+Thread.sleep(200)
                 // Compose accessibility nodes inside TYPE_APPLICATION_OVERLAY are not
                 // consistently exposed to UiAutomator. Verify the renderer's own state log
                 // instead of treating a missing accessibility node as a failed animation.
