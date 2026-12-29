@@ -1,28 +1,26 @@
 package com.mohai.app
 
 import android.graphics.BitmapFactory
+import android.graphics.Rect
 import android.net.Uri
-import android.view.ViewGroup
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
+import android.os.Build
+import android.content.Intent
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import com.mohai.app.domain.companion.MohAICharacterCatalogRepository
-import io.github.sceneview.SceneView
-import io.github.sceneview.rememberModelInstance
+import com.mohai.app.presentation.companion.CompanionOverlayService
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
+import java.io.FileOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -30,18 +28,22 @@ import java.util.zip.ZipOutputStream
 class CharacterPackImportInstrumentedTest {
 
     @Test
-    fun importedZipCharacterLoadsAndRendersInSceneViewFromPrivateFileUri() {
+    fun importedZipCharacterLoadsAndRendersInTheRealFloatingOverlay() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
+        val device = UiDevice.getInstance(instrumentation)
         val characterId = "mohai-import-smoke"
         val pack = File(context.cacheDir, "$characterId.zip")
         val screenshotFile = File(context.cacheDir, "$characterId-render.png")
         val installedDirectory = File(context.filesDir, "characters/$characterId")
-        val modelLoaded = CountDownLatch(1)
-        var sceneHost: ComposeView? = null
         val scenario = ActivityScenario.launch(MainActivity::class.java)
 
         try {
+            // Instrumentation emulates the explicit system permission the user must
+            // grant from Android settings before the real overlay can be shown.
+            device.executeShellCommand(
+                "appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow"
+            )
             val manifest = context.assets.open("characters/mohai-original.json")
                 .bufferedReader().use { it.readText() }
             val json = JSONObject(manifest)
@@ -65,90 +67,100 @@ class CharacterPackImportInstrumentedTest {
             assertTrue("Imported GLB must exist in private storage", modelFile.isFile)
             assertTrue("Imported GLB must have content", modelFile.length() > 20L)
             assertTrue(repository.load().profiles.any { it.id == characterId })
+            assertTrue("The imported character must become the selected profile", repository.select(characterId))
 
-            // Do not use createAndroidComposeRule here. Compose's Espresso idling link
-            // waits for every recomposition, while SceneView has its own continuously
-            // updating render surface. A direct model-loaded latch is deterministic and
-            // does not mistake a live 3D scene for a busy UI.
+            // Launch the exact production path under test: the app's Service,
+            // WindowManager overlay, ComposeView lifecycle, and SceneView GLB loader.
             scenario.onActivity { activity ->
-                val contentRoot = activity.findViewById<ViewGroup>(android.R.id.content)
-                val host = ComposeView(activity).apply {
-                    setViewCompositionStrategy(
-                        ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
-                    )
-                }
-                sceneHost = host
-                contentRoot.addView(
-                    host,
-                    ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                )
-                host.setContent {
-                    SceneView(
-                        modifier = Modifier.fillMaxSize(),
-                        autoFitContent = true
-                    ) {
-                        rememberModelInstance(modelLoader = modelLoader, fileLocation = imported.modelAssetPath)?.let { instance ->
-                            LaunchedEffect(instance) {
-                                modelLoaded.countDown()
-                            }
-                            ModelNode(
-                                modelInstance = instance,
-                                autoAnimate = false,
-                                scaleToUnits = 1f
-                            )
-                        }
-                    }
+                val serviceIntent = Intent(activity, CompanionOverlayService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    activity.startForegroundService(serviceIntent)
+                } else {
+                    activity.startService(serviceIntent)
                 }
             }
 
+            val dragHandle = device.wait(
+                Until.findObject(By.desc("اسحب لنقل الروبوت العائم")),
+                10_000
+            )
+            assertNotNull("The real floating overlay must become visible", dragHandle)
+
+            val loadedModel = device.wait(
+                Until.findObject(By.descContains("تم تحميل شخصية موهاي ثلاثية الأبعاد")),
+                20_000
+            )
+            assertNotNull(
+                "The imported file:// GLB must load into the production SceneView overlay",
+                loadedModel
+            )
             assertTrue(
-                "Imported GLB should load into a Filament ModelInstance within 30 seconds",
-                modelLoaded.await(30, TimeUnit.SECONDS)
+                "Overlay state becomes active only after WindowManager attaches the view",
+                CompanionOverlayService.isRunning(context)
             )
 
-            // Give Filament time to present the newly attached renderable, then check
-            // the actual emulator frame rather than relying on an accessibility label.
-            Thread.sleep(1_000)
-            val device = UiDevice.getInstance(instrumentation)
-            assertTrue(
-                "Could not capture the imported character render",
-                device.takeScreenshot(screenshotFile)
-            )
-            val bitmap = requireNotNull(BitmapFactory.decodeFile(screenshotFile.absolutePath)) {
-                "Could not decode the imported character screenshot"
-            }
+            // Capture the actual 3D viewport, not a second ComposeView layered over
+            // MainActivity. The old test host produced an empty frame even though the
+            // ModelInstance had loaded, so it did not prove that a user could see it.
+            Thread.sleep(700)
+            assertTrue("Could not capture the imported avatar", device.takeScreenshot(screenshotFile))
+            val bitmap = requireNotNull(BitmapFactory.decodeFile(screenshotFile.absolutePath))
             try {
-                val left = bitmap.width / 6
-                val right = bitmap.width * 5 / 6
-                val top = bitmap.height / 8
-                val bottom = bitmap.height * 7 / 8
+                val density = context.resources.displayMetrics.density
+                val handle = dragHandle.visibleBounds
+                val overlayLeft = handle.left - (5f * density).toInt()
+                val overlayTop = handle.top - (5f * density).toInt()
+                val crop = Rect(
+                    overlayLeft + (5f * density).toInt(),
+                    overlayTop + (38f * density).toInt(),
+                    overlayLeft + (275f * density).toInt(),
+                    overlayTop + (320f * density).toInt()
+                )
+                assertTrue(
+                    "Imported avatar viewport crop is outside the screen: $crop",
+                    Rect(0, 0, bitmap.width, bitmap.height).contains(crop)
+                )
                 var brightPixels = 0
-                for (y in top until bottom step 2) {
-                    for (x in left until right step 2) {
+                var turquoisePixels = 0
+                for (y in crop.top until crop.bottom step 2) {
+                    for (x in crop.left until crop.right step 2) {
                         val pixel = bitmap.getPixel(x, y)
                         val red = android.graphics.Color.red(pixel)
                         val green = android.graphics.Color.green(pixel)
                         val blue = android.graphics.Color.blue(pixel)
                         if (red > 170 && green > 170 && blue > 170) brightPixels++
+                        if (green > 120 && blue > 120 && blue > red * 1.2) turquoisePixels++
                     }
                 }
                 assertTrue(
-                    "The imported model loaded but no bright avatar pixels were found in the 3D viewport",
+                    "Imported avatar should render its white armor; found $brightPixels bright pixels",
                     brightPixels > 100
                 )
+                assertTrue(
+                    "Imported avatar should render its turquoise details; found $turquoisePixels turquoise pixels",
+                    turquoisePixels > 20
+                )
+
+                val evidenceDirectory = File(
+                    requireNotNull(context.externalMediaDirs.firstOrNull()),
+                    "additional_test_output/import-evidence"
+                )
+                assertTrue(
+                    "Import evidence directory must be available",
+                    evidenceDirectory.mkdirs() || evidenceDirectory.isDirectory
+                )
+                FileOutputStream(File(evidenceDirectory, "imported-character-preview.jpg")).use { output ->
+                    assertTrue(
+                        "Could not save imported character visual evidence",
+                        bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, output)
+                    )
+                }
             } finally {
                 bitmap.recycle()
             }
         } finally {
-            scenario.onActivity { activity ->
-                sceneHost?.let { host ->
-                    host.disposeComposition()
-                    (host.parent as? ViewGroup)?.removeView(host)
-                }
-            }
+            context.stopService(Intent(context, CompanionOverlayService::class.java))
+            device.wait(Until.gone(By.desc("اسحب لنقل الروبوت العائم")), 5_000)
             scenario.close()
             installedDirectory.deleteRecursively()
             pack.delete()
