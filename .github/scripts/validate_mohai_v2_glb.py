@@ -31,11 +31,19 @@ if not doc.get("skins"): raise SystemExit("FAIL: GLB has no skin")
 skin=doc["skins"][0]
 if len(skin.get("joints",[])) < len(required):
     raise SystemExit("FAIL: skin does not contain the full humanoid rig")
-for mesh in doc.get("meshes",[]):
+# Only nodes explicitly bound to a glTF skin must carry joint/weight attributes.
+# Static presentation meshes (e.g. a chest wordmark) are allowed to remain unskinned.
+skinned_mesh_indices={n.get("mesh") for n in nodes if "skin" in n and "mesh" in n}
+if not skinned_mesh_indices:
+    raise SystemExit("FAIL: no mesh node is bound to a skin")
+for mesh_index in skinned_mesh_indices:
+    mesh=doc["meshes"][mesh_index]
     for primitive in mesh.get("primitives",[]):
         attrs=primitive.get("attributes",{})
         if "JOINTS_0" not in attrs or "WEIGHTS_0" not in attrs:
             raise SystemExit("FAIL: skinned mesh primitive missing JOINTS_0/WEIGHTS_0")
+        if len(attrs.get("JOINTS_0",[])) == 0 or len(attrs.get("WEIGHTS_0",[])) == 0:
+            raise SystemExit("FAIL: empty skinning attributes")
 for clip in doc["animations"]:
     if not clip.get("channels") or not clip.get("samplers"):
         raise SystemExit("FAIL: empty animation clip: "+clip["name"])
