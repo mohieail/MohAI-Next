@@ -22,6 +22,17 @@ class MohAICharacterProfileTest {
     }
 
     @Test
+    fun catalogAllowsDifferentRigTopologyWhenPackDeclaresItsOwnBones() {
+        val quadruped = MohAICharacterCatalog.officialMohAI.copy(
+            id = "robot-dog-01",
+            displayName = "Robot Dog",
+            rigType = "quadruped",
+            requiredBones = setOf("Root", "Spine", "Neck", "Head")
+        )
+        assertTrue("Rig-specific profile errors: ${quadruped.validate()}", quadruped.validate().isEmpty())
+    }
+
+    @Test
     fun catalogRejectsMissingRequiredBonesAndClips() {
         val broken = MohAICharacterCatalog.officialMohAI.copy(
             requiredBones = emptySet(),
