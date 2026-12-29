@@ -125,6 +125,31 @@ fun FloatingCompanion3DContent() {
                         modelLoaded = true
                         Log.i("MohAI3D", "Floating rigged GLB model loaded successfully")
                     }
+                    LaunchedEffect(instance, accentColor) {
+                        // The official GLB material order is Pearl, Graphite,
+                        // Turquoise emission, Face glass, and Sole rubber.
+                        // Tint only the turquoise material so the white shell
+                        // and black face retain the approved MohAI identity.
+                        runCatching {
+                            instance.materialInstances.getOrNull(2)?.let { cyanMaterial ->
+                                cyanMaterial.setParameter(
+                                    "baseColorFactor",
+                                    accentColor.red,
+                                    accentColor.green,
+                                    accentColor.blue,
+                                    1f
+                                )
+                                cyanMaterial.setParameter(
+                                    "emissiveFactor",
+                                    accentColor.red,
+                                    accentColor.green,
+                                    accentColor.blue
+                                )
+                            }
+                        }.onFailure {
+                            Log.w("MohAI3D", "Could not apply selected robot accent material", it)
+                        }
+                    }
                     ModelNode(
                         modelInstance = instance,
                         autoAnimate = false,
