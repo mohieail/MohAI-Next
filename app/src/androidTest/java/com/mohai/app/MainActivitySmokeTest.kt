@@ -33,6 +33,17 @@ class MainActivitySmokeTest {
 
         composeRule.onNodeWithText("الإعدادات").performClick()
         composeRule.onNodeWithText("المظهر الداكن").assertExists()
+        val settingsRepository = LocalSettingsRepository(
+            InstrumentationRegistry.getInstrumentation().targetContext
+        )
+        val previousDarkTheme = runBlocking { settingsRepository.getSettings().darkThemeEnabled }
+        composeRule.onNodeWithText("المظهر الداكن").performClick()
+        composeRule.waitForIdle()
+        assertEquals(
+            "Tapping the dark-theme row should persist the new value",
+            !previousDarkTheme,
+            runBlocking { settingsRepository.getSettings().darkThemeEnabled }
+        )
         composeRule.onNodeWithText("كلمة التنبيه الصوتية", substring = true).assertExists()
         composeRule.onNodeWithText("الحساب").assertExists()
         composeRule.onNodeWithText("الاستخدام والحدود").assertExists()
