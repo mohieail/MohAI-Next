@@ -66,7 +66,7 @@ fun ChatScreen(
             messages.addAll(repository.getMessages(threadId))
             val settings = settingsRepository.getSettings()
             aiEnabled = settings.geminiConnectionEnabled &&
-                settings.freeTierOnlyConsent && vault.hasKey()
+                settings.freeTierOnlyConsent && settings.externalApiCostConsent && vault.hasKey()
         } catch (exception: Exception) {
             if (exception is CancellationException) throw exception
             errorMessage = "تعذر تحميل المحادثة أو إعدادات الاتصال المحلية."
@@ -86,7 +86,7 @@ fun ChatScreen(
             }
             Card(Modifier.fillMaxWidth()) {
                 Text(
-                    if (aiEnabled) "Gemini مفعّل بموافقتك على الطبقة المجانية فقط. يمكنك إيقافه من الإعدادات."
+                    if (aiEnabled) "Gemini مفعّل بعد تأكيد الأهلية والموافقة الصريحة على احتمال الرسوم. يمكنك إيقافه من الإعدادات."
                     else "الوضع المحلي نشط. لن تُرسل رسائلك إلى أي جهة خارجية. لتفعيل Gemini راجع الإعدادات.",
                     Modifier.padding(12.dp),
                     style = MaterialTheme.typography.bodyMedium
@@ -141,7 +141,7 @@ fun ChatScreen(
                                 draft = ""
                                 val settings = settingsRepository.getSettings()
                                 val allowed = settings.geminiConnectionEnabled &&
-                                    settings.freeTierOnlyConsent && vault.hasKey()
+                                    settings.freeTierOnlyConsent && settings.externalApiCostConsent && vault.hasKey()
                                 aiEnabled = allowed
                                 if (allowed) {
                                     val conversation = messages.map {
