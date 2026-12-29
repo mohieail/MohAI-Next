@@ -58,8 +58,35 @@ jobs:
           profile: pixel_5
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
-          script: >-
-            if ./gradlew connectedDebugAndroidTest --no-daemon --info; then test_status=0; else test_status=$?; fi; if [ "$test_status" -ne 0 ]; then mkdir -p app/build/reports/androidTests/connected/debug; adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt; exit "$test_status"; fi
+          script: |
+            set +e
+            ./gradlew connectedDebugAndroidTest --no-daemon --info
+            test_status=$?
+
+            evidence_dir="app/build/outputs/connected_android_test_additional_output/animation-evidence"
+            mkdir -p "$evidence_dir"
+            device_evidence="/sdcard/Android/media/com.mohai.app/additional_test_output/animation-evidence"
+            if adb shell "[ -d '$device_evidence' ]"; then
+              adb pull "$device_evidence/." "$evidence_dir/"
+            else
+              echo "::warning::Animation evidence directory was not created on the emulator."
+            fi
+
+            evidence_count=$(find "$evidence_dir" -maxdepth 1 -type f -name '*.png' | wc -l | tr -d ' ')
+            echo "Collected animation evidence PNG files: $evidence_count"
+            if [ "$evidence_count" -gt 0 ]; then
+              find "$evidence_dir" -maxdepth 1 -type f -name '*.png' -print
+            fi
+
+            if [ "$test_status" -ne 0 ]; then
+              mkdir -p app/build/reports/androidTests/connected/debug
+              adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt
+              exit "$test_status"
+            fi
+            if [ "$evidence_count" -ne 10 ]; then
+              echo "::error::Expected 10 animation evidence PNG files, found $evidence_count."
+              exit 1
+            fi
 
       - name: Upload Android emulator test reports
         if: always()
