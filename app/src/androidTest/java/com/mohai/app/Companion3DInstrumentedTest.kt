@@ -200,11 +200,14 @@ class Companion3DInstrumentedTest {
     ): Bitmap {
         val overlayLeft = dragHandleBounds.left - (5f * density).roundToInt()
         val overlayTop = dragHandleBounds.top - (5f * density).roundToInt()
+        // Capture the complete 3D viewport, not a small fixed square near the
+        // model origin. The previous crop cut off the lower body and moving limbs,
+        // making valid Wave/Walk/Dance motion look almost static.
         val crop = Rect(
-            overlayLeft + (42f * density).roundToInt(),
-            overlayTop + (42f * density).roundToInt(),
-            overlayLeft + (216f * density).roundToInt(),
-            overlayTop + (218f * density).roundToInt()
+            overlayLeft + (5f * density).roundToInt(),
+            overlayTop + (38f * density).roundToInt(),
+            overlayLeft + (275f * density).roundToInt(),
+            overlayTop + (320f * density).roundToInt()
         )
         val screenshotFile = File.createTempFile("mohai-screen-", ".png", cacheDirectory)
         try {
