@@ -98,8 +98,8 @@ fun Companion3DScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().weight(1f)
             ) {
                 rememberModelInstance(
-                    modelLoader,
-                    characterModelPath
+                    modelLoader = modelLoader,
+                    fileLocation = characterModelPath
                 )?.let { instance ->
                     // Release replaced/imported GLB resources when this preview changes
                     // character or leaves composition (SceneView 4.18 has no per-key disposal).
