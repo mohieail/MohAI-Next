@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,8 +101,12 @@ fun SettingsScreen(
                 onDarkThemeChanged(previous.darkThemeEnabled)
             }
         }
-
     }
+
+    // Keep long-lived Android callbacks in sync with the latest Compose state.
+    // DisposableEffect itself should not be restarted for every preference edit.
+    val latestSettings = rememberUpdatedState(settings)
+    val latestSave = rememberUpdatedState<(UserSettings) -> Unit> { next -> save(next) }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -115,8 +120,8 @@ fun SettingsScreen(
                 if (intent?.action == CompanionOverlayService.ACTION_STATE) {
                     val running = intent.getBooleanExtra(CompanionOverlayService.EXTRA_RUNNING, false)
                     overlayRunning = running
-                    if (loaded && settings.floatingCompanionEnabled != running) {
-                        save(settings.copy(floatingCompanionEnabled = running))
+                    if (loaded && latestSettings.value.floatingCompanionEnabled != running) {
+                        latestSave.value(latestSettings.value.copy(floatingCompanionEnabled = running))
                     }
                 }
             }
