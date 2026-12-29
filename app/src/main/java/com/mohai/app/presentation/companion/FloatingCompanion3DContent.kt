@@ -66,7 +66,7 @@ fun FloatingCompanion3DContent() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 40.dp, bottom = 4.dp)
+                .padding(top = 36.dp, bottom = 2.dp)
                 .semantics {
                     contentDescription = if (modelLoaded) {
                         "تم تحميل شخصية موهاي ثلاثية الأبعاد؛ حركة الروبوت الحالية: ${animation.label}"
@@ -93,7 +93,7 @@ fun FloatingCompanion3DContent() {
                         autoAnimate = false,
                         animationName = animation.clipName,
                         animationLoop = true,
-                        scaleToUnits = 1.8f,
+                        scaleToUnits = 1.55f,
                         centerOrigin = io.github.sceneview.math.Position(0f, 0f, 0f)
                     )
                 }
