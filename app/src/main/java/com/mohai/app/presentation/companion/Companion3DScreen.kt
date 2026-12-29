@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import android.opengl.EGLContext
 import android.util.Log
+import com.mohai.app.domain.companion.MohAICharacterCatalogRepository
 import com.google.android.filament.Engine
 import io.github.sceneview.SceneView
 import io.github.sceneview.rememberModelInstance
@@ -39,6 +40,9 @@ private enum class CompanionAnimation(val clipName: String, val arabicLabel: Str
 
 @Composable
 fun Companion3DScreen(onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val selectedCharacter = remember(context) { MohAICharacterCatalogRepository(context).selectedProfile() }
+    val characterModelPath = selectedCharacter?.modelAssetPath ?: characterModelPath
     // Vulkan avoids the OpenGL uniform-vector ceiling that crashed the rigged avatar
     // on the Android emulator's SwiftShader driver. Keep OpenGL as a compatibility
     // fallback for devices that cannot initialize Vulkan.
@@ -71,7 +75,7 @@ fun Companion3DScreen(onBack: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onBack) { Text("رجوع") }
                 Text(
-                    "شخصية موهاي ثلاثية الأبعاد",
+                    selectedCharacter?.displayName ?: "شخصية موهاي ثلاثية الأبعاد",
                     style = MaterialTheme.typography.titleLarge
                 )
             }
