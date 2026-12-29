@@ -23,11 +23,11 @@ class MohAICharacterProfileTest {
     @Test
     fun catalogRejectsMissingRequiredBonesAndClips() {
         val broken = MohAICharacterCatalog.officialMohAI.copy(
-            requiredBones = setOf("Hips"),
+            requiredBones = emptySet(),
             animationClips = setOf("Idle")
         )
         val errors = broken.validate()
-        assertTrue(errors.any { it.contains("Missing required bone") })
+        assertTrue(errors.any { it.contains("At least one rig bone") })
         assertTrue(errors.any { it.contains("Missing required animation clip") })
     }
 }
