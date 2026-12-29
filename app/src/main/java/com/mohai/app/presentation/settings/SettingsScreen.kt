@@ -46,6 +46,12 @@ fun SettingsScreen(
     var hasGeminiKey by remember { mutableStateOf(vault.hasKey()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var infoMessage by remember { mutableStateOf<String?>(null) }
+    var showRobotCustomization by remember { mutableStateOf(false) }
+
+    if (showRobotCustomization) {
+        RobotCustomizationScreen(onBack = { showRobotCustomization = false })
+        return
+    }
 
     LaunchedEffect(repository) {
         loaded = false
