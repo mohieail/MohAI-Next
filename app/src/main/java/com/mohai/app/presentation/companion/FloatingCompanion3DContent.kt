@@ -159,12 +159,17 @@ fun FloatingCompanion3DContent() {
                         Log.i("MohAI3D", "Floating rigged GLB model loaded successfully")
                     }
                     LaunchedEffect(instance, accentColor) {
-                        // The official GLB material order is Pearl, Graphite,
-                        // Turquoise emission, Face glass, and Sole rubber.
-                        // Tint only the turquoise material so the white shell
-                        // and black face retain the approved MohAI identity.
+                        // Match the named GLB material instead of relying on array order:
+                        // Blender/glTF exporters may reorder material instances between builds.
+                        // This keeps the approved pearl shell and black face unchanged.
                         runCatching {
-                            instance.materialInstances.getOrNull(2)?.let { cyanMaterial ->
+                            val accentMaterials = instance.materialInstances.filter {
+                                it.material.name == "MohAI_Turquoise_Emission"
+                            }
+                            check(accentMaterials.isNotEmpty()) {
+                                "GLB is missing MohAI_Turquoise_Emission material"
+                            }
+                            accentMaterials.forEach { cyanMaterial ->
                                 cyanMaterial.setParameter(
                                     "baseColorFactor",
                                     accentColor.red,
@@ -179,6 +184,7 @@ fun FloatingCompanion3DContent() {
                                     accentColor.blue
                                 )
                             }
+                            Log.i("MohAI3D", "Applied robot accent to ${accentMaterials.size} named GLB material instance(s)")
                         }.onFailure {
                             Log.w("MohAI3D", "Could not apply selected robot accent material", it)
                         }
