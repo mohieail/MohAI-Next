@@ -34,6 +34,8 @@ import com.google.android.filament.Engine
 import io.github.sceneview.SceneView
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberModelInstance
+import io.github.sceneview.model.model
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 
 private enum class FloatingAnimation(val clipName: String, val label: String) {
     IDLE("Idle", "هدوء"), WAVE("Wave", "ترحيب"), WALK("Walk", "مشي"),
@@ -154,6 +156,15 @@ fun FloatingCompanion3DContent() {
                     .weight(1f)
             ) {
                 rememberModelInstance(modelLoader, characterModelPath)?.let { instance ->
+                    // SceneView 4.18 does not dispose a previous Model when its file key changes.
+                    // Dispose this screen-owned instance on replacement and screen exit, after
+                    // the ModelNode below has detached from the Filament scene.
+                    DisposableEffect(modelLoader, instance) {
+                        onDispose {
+                            runCatching { modelLoader.destroyModel(instance.model) }
+                                .onFailure { Log.w("MohAI3D", "Could not release replaced floating model", it) }
+                        }
+                    }
                     LaunchedEffect(instance) {
                         modelLoaded = true
                         Log.i("MohAI3D", "Floating rigged GLB model loaded successfully")
@@ -163,6 +174,9 @@ fun FloatingCompanion3DContent() {
                         // Blender/glTF exporters may reorder material instances between builds.
                         // This keeps the approved pearl shell and black face unchanged.
                         runCatching {
+                            // glTF material factors are linear multipliers. Convert Compose's
+                            // sRGB UI color before passing channels into Filament's glTF material.
+                            val linearAccent = accentColor.convert(ColorSpaces.LinearSrgb)
                             val accentMaterials = instance.materialInstances.filter {
                                 it.material.name == "MohAI_Turquoise_Emission"
                             }
@@ -172,16 +186,16 @@ fun FloatingCompanion3DContent() {
                             accentMaterials.forEach { cyanMaterial ->
                                 cyanMaterial.setParameter(
                                     "baseColorFactor",
-                                    accentColor.red,
-                                    accentColor.green,
-                                    accentColor.blue,
-                                    1f
+                                    linearAccent.red,
+                                    linearAccent.green,
+                                    linearAccent.blue,
+                                    linearAccent.alpha
                                 )
                                 cyanMaterial.setParameter(
                                     "emissiveFactor",
-                                    accentColor.red,
-                                    accentColor.green,
-                                    accentColor.blue
+                                    linearAccent.red,
+                                    linearAccent.green,
+                                    linearAccent.blue
                                 )
                             }
                             Log.i("MohAI3D", "Applied robot accent to ${accentMaterials.size} named GLB material instance(s)")
