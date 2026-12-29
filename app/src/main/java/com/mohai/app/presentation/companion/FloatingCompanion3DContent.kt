@@ -35,7 +35,8 @@ import io.github.sceneview.rememberModelInstance
 
 private enum class FloatingAnimation(val clipName: String, val label: String) {
     IDLE("Idle", "هدوء"), WAVE("Wave", "ترحيب"), WALK("Walk", "مشي"),
-    DANCE("Dance", "رقص"), TALK("Talk", "تحدث")
+    DANCE("Dance", "رقص"), TALK("Talk", "تحدث"),
+    JUMP("Jump", "قفز"), CLIMB("Climb", "تسلق")
 }
 
 /** Rigged GLB avatar rendered inside the user-started Android system overlay. */
@@ -102,7 +103,7 @@ fun FloatingCompanion3DContent() {
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                rememberModelInstance(modelLoader, "models/mohai-main-rigged.glb")?.let { instance ->
+                rememberModelInstance(modelLoader, "models/mohai-v2-rigged.glb")?.let { instance ->
                     LaunchedEffect(instance) {
                         modelLoaded = true
                         Log.i("MohAI3D", "Floating rigged GLB model loaded successfully")
