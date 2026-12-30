@@ -233,6 +233,43 @@ def build_body(arm):
         cube(label+"_Boot_Toe_Light",(side*.23,-.402,.115),(.205,.028,.045),label+"Toe",arm,cyan,.02)
         uv(label+"_Boot_Side_Light",(side*.405,-.14,.12),(.028,.075,.045),label+"Foot",arm,cyan,20,12)
 
+    # Real wearable meshes. Each variant is a separate named GLB node so the
+    # Android renderer can toggle it independently without replacing the mascot.
+    # Outfit shells are attached to Chest; hats to Head; shoe overlays to Foot.
+    outfit_specs = [
+      ("Formal", (0.12,0.19,0.31), (.90,.72,.60)),
+      ("Sport", (0.04,0.30,0.42), (.75,.92,.80)),
+      ("Casual", (0.20,0.12,0.08), (.88,.78,.66)),
+      ("Space", (0.08,0.24,0.36), (.78,.86,.98)),
+    ]
+    for variant, tint, highlight in outfit_specs:
+      outer=material("Accessory_"+variant+"_Fabric",tint,.18,.48)
+      trim=material("Accessory_"+variant+"_Trim",highlight,.28,.34)
+      cube("Accessory_Outfit_"+variant+"_Torso",(0,-.305,1.57),(.76,.105,.49),"Chest",arm,outer,.13)
+      cube("Accessory_Outfit_"+variant+"_ChestTrim",(0,-.366,1.57),(.66,.025,.075),"Chest",arm,trim,.025)
+      for side,label in [(-1,"L"),(1,"R")]:
+        cube("Accessory_Outfit_"+variant+"_Shoulder_"+label,(side*.49,-.02,1.80),(.36,.43,.29),"Chest",arm,outer,.12)
+    # Distinct hat silhouettes, each built as a wearable mesh on the head bone.
+    hat_white=material("Accessory_Hat_White",(.82,.88,.96),.35,.25)
+    hat_dark=material("Accessory_Hat_Dark",(.025,.07,.12),.45,.28)
+    hat_cyan=material("Accessory_Hat_Cyan",(.0,.45,.58),.30,.22,(.0,.5,.7))
+    # Sports cap: crown + forward visor.
+    uv("Accessory_Hat_Sport_Crown",(0,-.01,2.70),(.31,.27,.13),"Head",arm,hat_cyan)
+    cube("Accessory_Hat_Sport_Visor",(0,-.255,2.665),(.48,.24,.045),"Head",arm,hat_dark,.035)
+    # Formal cap: low cylindrical crown and narrow brim.
+    cylinder("Accessory_Hat_Formal_Crown",(0,0,2.65),(0,0,2.79),.27,"Head",arm,hat_dark,40)
+    cylinder("Accessory_Hat_Formal_Brim",(0,0,2.655),(0,0,2.68),.34,"Head",arm,hat_white,40)
+    # Space helmet: outer transparent-look ring and crown dome.
+    uv("Accessory_Hat_Space_Dome",(0,0,2.69),(.48,.43,.20),"Head",arm,hat_white)
+    torus("Accessory_Hat_Space_Rim",(0,-.01,2.63),.43,.035,"Head",arm,hat_cyan,rotation=(0,0,0))
+    # Shoe styles wrap the original boots with independent toe/sole geometry.
+    shoe_sport=material("Accessory_Shoe_Sport",(.02,.12,.19),.35,.3)
+    shoe_classic=material("Accessory_Shoe_Classic",(.16,.08,.035),.38,.3)
+    shoe_light=material("Accessory_Shoe_Light",(.0,.52,.66),.25,.2,(.0,.8,1.0))
+    for side,label in [(-1,"L"),(1,"R")]:
+      uv("Accessory_Shoes_Sport_"+label,(side*.23,-.19,.13),(.255,.30,.13),"LeftFoot" if side<0 else "RightFoot",arm,shoe_sport)
+      uv("Accessory_Shoes_Classic_"+label,(side*.23,-.17,.12),(.25,.29,.12),"LeftFoot" if side<0 else "RightFoot",arm,shoe_classic)
+      uv("Accessory_Shoes_Light_"+label,(side*.23,-.18,.14),(.26,.31,.14),"LeftFoot" if side<0 else "RightFoot",arm,shoe_light)
     return {"pearl":pearl,"graphite":graphite,"cyan":cyan,"screen":screen,"rubber":rubber}
 
 def animate(arm):
