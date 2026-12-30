@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.mohai.app.data.ai.GeminiApiKeyVault
 import com.mohai.app.data.local.LocalSettingsRepository
 import com.mohai.app.domain.settings.UserSettings
@@ -67,6 +69,10 @@ fun SettingsScreen(
     var showRobotCustomization by remember { mutableStateOf(false) }
     var overlayRunning by remember { mutableStateOf(CompanionOverlayService.isRunning(context)) }
     var overlayPermission by remember { mutableStateOf(AndroidSettings.canDrawOverlays(context)) }
+
+    BackHandler(enabled = showRobotCustomization) {
+        showRobotCustomization = false
+    }
 
     if (showRobotCustomization) {
         RobotCustomizationScreen(onBack = { showRobotCustomization = false })
@@ -127,12 +133,12 @@ fun SettingsScreen(
             }
         }
         val filter = IntentFilter(CompanionOverlayService.ACTION_STATE)
-        if (Build.VERSION.SDK_INT >= 33) {
-            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            context.registerReceiver(receiver, filter)
-        }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)

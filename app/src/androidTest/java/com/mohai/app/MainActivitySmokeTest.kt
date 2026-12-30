@@ -64,7 +64,10 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("التخزين والمزامنة").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("تشغيل الروبوت العائم فوق التطبيقات").assertExists()
 
-        composeRule.onNodeWithText("رجوع").performScrollTo().performClick()
+        composeRule.onNodeWithText("رجوع")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         // Assert the destination root and a primary action independently from
         // the decorative brand label. This distinguishes navigation failure
         // from a semantics/tagging issue on a single Text node.
@@ -74,6 +77,14 @@ class MainActivitySmokeTest {
         }
         composeRule.onNodeWithTag("home_screen_root").assertIsDisplayed()
         composeRule.onNodeWithTag("home_brand").assertIsDisplayed()
+        composeRule.onNodeWithText("ابدأ محادثة").assertIsDisplayed()
+
+        composeRule.onNodeWithText("الإعدادات").performClick()
+        composeRule.onNodeWithText("المظهر الداكن").assertExists()
+        composeRule.runOnIdle {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.onNodeWithTag("home_screen_root").assertIsDisplayed()
         composeRule.onNodeWithText("ابدأ محادثة").assertIsDisplayed()
     }
 

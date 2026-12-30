@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -57,6 +59,10 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
     var overlayRunning by remember { mutableStateOf(CompanionOverlayService.isRunning(context)) }
     val chatRepository = remember { LocalChatRepository(context) }
     val settingsRepository = remember { LocalSettingsRepository(context) }
+
+    BackHandler(enabled = destination != "home") {
+        destination = "home"
+    }
 
     if (destination == "chat") {
         ChatScreen(
@@ -97,12 +103,12 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
             }
         }
         val filter = IntentFilter(CompanionOverlayService.ACTION_STATE)
-        if (Build.VERSION.SDK_INT >= 33) {
-            context.registerReceiver(stateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            context.registerReceiver(stateReceiver, filter)
-        }
+        ContextCompat.registerReceiver(
+            context,
+            stateReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
