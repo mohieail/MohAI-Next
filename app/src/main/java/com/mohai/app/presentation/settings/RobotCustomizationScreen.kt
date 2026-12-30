@@ -174,7 +174,7 @@ fun RobotCustomizationScreen(onBack: () -> Unit) {
                 ChoiceRow(listOf("بدون قبعة", "قبعة رياضية", "قبعة رسمية", "خوذة فضاء"), hat) {
                     hat = it; saveString("hat", it)
                 }
-                Text("اللون والحجم ونمط الحركة والشخصية تُطبّق على المجسم والمعاينة. الملابس والأحذية والقبعات ما زالت اختيارات محفوظة فقط، ولن يتغير شكل المجسم بها حتى نضيف ملحقات ثلاثية الأبعاد حقيقية.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("الملابس والأحذية والقبعات تُحمّل كأجزاء ثلاثية الأبعاد مستقلة من مجسم MohAI، ويُظهر العارض الاختيار الحالي دون تغيير هوية الروبوت الأصلية.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             CustomizationCard("4 · حجم الروبوت", "التكبير والتصغير مع الحفاظ على تناسب الأبعاد.") {
