@@ -111,7 +111,7 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
     }
 
     Surface(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("home_screen_root"),
         color = MaterialTheme.colorScheme.background
     ) {
         Column(
