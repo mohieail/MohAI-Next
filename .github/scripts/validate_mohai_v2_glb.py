@@ -24,6 +24,20 @@ required={
 }
 missing=required-node_names
 if missing: raise SystemExit("FAIL: missing rig bones: "+", ".join(sorted(missing)))
+# Wearable accessories must be exported as independent, named mesh nodes.
+accessory_nodes = [n.get("name", "") for n in nodes if n.get("name", "").startswith("Accessory_")]
+required_accessory_prefixes = (
+    "Accessory_Outfit_Formal_", "Accessory_Outfit_Sport_",
+    "Accessory_Outfit_Casual_", "Accessory_Outfit_Space_",
+    "Accessory_Shoes_Sport_", "Accessory_Shoes_Classic_", "Accessory_Shoes_Light_",
+    "Accessory_Hat_Sport_", "Accessory_Hat_Formal_", "Accessory_Hat_Space_",
+)
+missing_accessories = [prefix for prefix in required_accessory_prefixes
+                       if not any(name.startswith(prefix) for name in accessory_nodes)]
+if missing_accessories:
+    raise SystemExit("FAIL: missing wearable accessory meshes: " + ", ".join(missing_accessories))
+if len(accessory_nodes) < 20:
+    raise SystemExit(f"FAIL: expected at least 20 wearable mesh nodes, found {len(accessory_nodes)}")
 materials={m.get("name") for m in doc.get("materials",[])}
 if "MohAI_Turquoise_Emission" not in materials:
     raise SystemExit("FAIL: GLB is missing named MohAI_Turquoise_Emission material")
@@ -55,4 +69,4 @@ for mesh_index in skinned_mesh_indices:
 for clip in doc["animations"]:
     if not clip.get("channels") or not clip.get("samplers"):
         raise SystemExit("FAIL: empty animation clip: "+clip["name"])
-print("MOHAI_V2_VALID", "bones=",len(required), "clips=",",".join(sorted(expected)), "meshes=",len(doc.get("meshes",[])))
+print("MOHAI_V2_VALID", "bones=",len(required), "clips=",",".join(sorted(expected)), "meshes=",len(doc.get("meshes",[])), "accessories=",len(accessory_nodes))
