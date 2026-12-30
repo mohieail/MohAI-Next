@@ -42,13 +42,21 @@ class MainActivitySmokeTest {
             InstrumentationRegistry.getInstrumentation().targetContext
         )
         val previousDarkTheme = runBlocking { settingsRepository.getSettings().darkThemeEnabled }
-        composeRule.onNodeWithText("المظهر الداكن").performClick()
-        composeRule.waitForIdle()
-        assertEquals(
-            "Tapping the dark-theme row should persist the new value",
-            !previousDarkTheme,
-            runBlocking { settingsRepository.getSettings().darkThemeEnabled }
-        )
+        try {
+            composeRule.onNodeWithText("المظهر الداكن").performClick()
+            composeRule.waitForIdle()
+            assertEquals(
+                "Tapping the dark-theme row should persist the new value",
+                !previousDarkTheme,
+                runBlocking { settingsRepository.getSettings().darkThemeEnabled }
+            )
+        } finally {
+            runBlocking {
+                settingsRepository.updateSettings(
+                    settingsRepository.getSettings().copy(darkThemeEnabled = previousDarkTheme)
+                )
+            }
+        }
         composeRule.onNodeWithText("كلمة التنبيه الصوتية", substring = true).assertExists()
         composeRule.onNodeWithText("الحساب").assertExists()
         composeRule.onNodeWithText("الاستخدام والحدود").assertExists()
@@ -111,7 +119,13 @@ class MainActivitySmokeTest {
             wakePhraseEnabled = false
         )
 
-        repository.updateSettings(expected)
-        assertEquals(expected, repository.getSettings())
+        val previous = repository.getSettings()
+        try {
+            repository.updateSettings(expected)
+            assertEquals(expected, repository.getSettings())
+        } finally {
+            repository.updateSettings(previous)
+            repository.close()
+        }
     }
 }
