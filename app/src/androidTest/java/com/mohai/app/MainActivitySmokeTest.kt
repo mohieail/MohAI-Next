@@ -125,7 +125,6 @@ class MainActivitySmokeTest {
             assertEquals(expected, repository.getSettings())
         } finally {
             repository.updateSettings(previous)
-            repository.close()
         }
     }
 }
