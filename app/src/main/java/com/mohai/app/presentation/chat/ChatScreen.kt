@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.mohai.app.data.ai.GeminiApiKeyVault
+import com.mohai.app.data.ai.GeminiApiException
 import com.mohai.app.data.ai.GeminiFreeTierChatService
 import com.mohai.app.data.local.LocalChatRepository
 import com.mohai.app.data.local.LocalSettingsRepository
@@ -50,6 +51,9 @@ fun ChatScreen(
     val aiService = remember { GeminiFreeTierChatService { vault.read() } }
     val scope = rememberCoroutineScope()
     val messages = remember { mutableStateListOf<StoredChatMessage>() }
+    // Only messages explicitly submitted while Gemini is enabled enter this
+    // in-memory context. Persisted local-only history is never uploaded later.
+    val aiContext = remember { mutableStateListOf<AiConversationMessage>() }
     var draft by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
@@ -144,16 +148,19 @@ fun ChatScreen(
                                     settings.freeTierOnlyConsent && settings.externalApiCostConsent && vault.hasKey()
                                 aiEnabled = allowed
                                 if (allowed) {
-                                    val conversation = messages.map {
-                                        AiConversationMessage(
-                                            role = if (it.role == "user") "user" else "model",
-                                            content = it.content
-                                        )
-                                    }
-                                    val result = aiService.reply(conversation, GeminiFreeTierChatService.MODEL_ID)
+                                    val nextContext = aiContext.toList() + AiConversationMessage(
+                                        role = "user",
+                                        content = content
+                                    )
+                                    val result = aiService.reply(nextContext, GeminiFreeTierChatService.MODEL_ID)
                                     val answer = result.getOrElse { failure ->
-                                        settingsRepository.updateSettings(settings.copy(geminiConnectionEnabled = false))
-                                        aiEnabled = false
+                                        // Authentication/permission failures require a fresh user
+                                        // decision. Network, server and quota errors are temporary
+                                        // and must not silently revoke the user's connection choice.
+                                        if (failure is GeminiApiException && failure.httpStatus in setOf(401, 403)) {
+                                            settingsRepository.updateSettings(settings.copy(geminiConnectionEnabled = false))
+                                            aiEnabled = false
+                                        }
                                         throw failure
                                     }
                                     val assistantMessage = StoredChatMessage(
@@ -161,6 +168,9 @@ fun ChatScreen(
                                     )
                                     repository.addMessage(assistantMessage)
                                     messages.add(assistantMessage)
+                                    aiContext.clear()
+                                    aiContext.addAll(nextContext)
+                                    aiContext.add(AiConversationMessage(role = "model", content = answer))
                                 }
                             } catch (exception: Exception) {
                                 if (exception is CancellationException) throw exception
