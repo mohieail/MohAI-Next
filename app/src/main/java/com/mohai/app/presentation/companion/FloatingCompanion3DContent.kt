@@ -35,6 +35,7 @@ import io.github.sceneview.SceneView
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberModelInstance
 import io.github.sceneview.model.model
+import io.github.sceneview.model.renderableInstances
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 
 private enum class FloatingAnimation(val clipName: String, val label: String) {
@@ -66,12 +67,18 @@ fun FloatingCompanion3DContent() {
     var robotScale by remember { mutableStateOf(robotPrefs.getFloat("size", 1f)) }
     var accentColor by remember { mutableStateOf(readRobotAccent(robotPrefs.getString("color", "الأبيض والفيروزي الأصلي"))) }
     var movementMode by remember { mutableStateOf(robotPrefs.getString("movement", "هادئ") ?: "هادئ") }
+    var outfit by remember { mutableStateOf(robotPrefs.getString("outfit", "الافتراضي") ?: "الافتراضي") }
+    var shoes by remember { mutableStateOf(robotPrefs.getString("shoes", "الحذاء الأصلي") ?: "الحذاء الأصلي") }
+    var hat by remember { mutableStateOf(robotPrefs.getString("hat", "بدون قبعة") ?: "بدون قبعة") }
     DisposableEffect(robotPrefs) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
             when (key) {
                 "size" -> robotScale = prefs.getFloat("size", 1f)
                 "color" -> accentColor = readRobotAccent(prefs.getString("color", "الأبيض والفيروزي الأصلي"))
                 "movement" -> movementMode = prefs.getString("movement", "هادئ") ?: "هادئ"
+                "outfit" -> outfit = prefs.getString("outfit", "الافتراضي") ?: "الافتراضي"
+                "shoes" -> shoes = prefs.getString("shoes", "الحذاء الأصلي") ?: "الحذاء الأصلي"
+                "hat" -> hat = prefs.getString("hat", "بدون قبعة") ?: "بدون قبعة"
             }
         }
         robotPrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -168,6 +175,51 @@ fun FloatingCompanion3DContent() {
                     LaunchedEffect(instance) {
                         modelLoaded = true
                         Log.i("MohAI3D", "Floating rigged GLB model loaded successfully")
+                    }
+                    LaunchedEffect(instance, outfit, shoes, hat) {
+                        // Accessory meshes are separate named GLB renderables. Put them on
+                        // Filament's hidden layer, then expose only the chosen variant.
+                        val selectedOutfit = when (outfit) {
+                            "بدلة رسمية" -> "Formal"
+                            "ملابس رياضية" -> "Sport"
+                            "ملابس يومية" -> "Casual"
+                            "زي رائد فضاء" -> "Space"
+                            else -> null
+                        }
+                        val selectedShoes = when (shoes) {
+                            "رياضي" -> "Sport"
+                            "كلاسيكي" -> "Classic"
+                            "مضيء" -> "Light"
+                            else -> null
+                        }
+                        val selectedHat = when (hat) {
+                            "قبعة رياضية" -> "Sport"
+                            "قبعة رسمية" -> "Formal"
+                            "خوذة فضاء" -> "Space"
+                            else -> null
+                        }
+                        var accessoryCount = 0
+                        var visibleAccessoryCount = 0
+                        instance.entities.forEach { entity ->
+                            val name = instance.model.getName(entity) ?: return@forEach
+                            val categoryAndVariant = when {
+                                name.startsWith("Accessory_Outfit_") -> "outfit" to name.removePrefix("Accessory_Outfit_").substringBefore("_")
+                                name.startsWith("Accessory_Shoes_") -> "shoes" to name.removePrefix("Accessory_Shoes_").substringBefore("_")
+                                name.startsWith("Accessory_Hat_") -> "hat" to name.removePrefix("Accessory_Hat_").substringBefore("_")
+                                else -> null
+                            } ?: return@forEach
+                            if (!instance.renderableManager.hasComponent(entity)) return@forEach
+                            val visible = when (categoryAndVariant.first) {
+                                "outfit" -> categoryAndVariant.second == selectedOutfit
+                                "shoes" -> categoryAndVariant.second == selectedShoes
+                                else -> categoryAndVariant.second == selectedHat
+                            }
+                            val renderable = instance.renderableManager.getInstance(entity)
+                            instance.renderableManager.setLayerMask(renderable, 0x01, if (visible) 0x01 else 0x00)
+                            accessoryCount++
+                            if (visible) visibleAccessoryCount++
+                        }
+                        Log.i("MohAI3D", "Applied 3D accessories: outfit=$outfit shoes=$shoes hat=$hat renderables=$accessoryCount visible=$visibleAccessoryCount")
                     }
                     LaunchedEffect(instance, accentColor) {
                         // Match the named GLB material instead of relying on array order:
