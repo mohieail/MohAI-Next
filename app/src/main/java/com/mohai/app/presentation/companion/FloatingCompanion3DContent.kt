@@ -36,6 +36,7 @@ import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberModelInstance
 import io.github.sceneview.model.model
 import io.github.sceneview.model.renderableInstances
+import io.github.sceneview.model.renderableManager
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 
 private enum class FloatingAnimation(val clipName: String, val label: String) {
