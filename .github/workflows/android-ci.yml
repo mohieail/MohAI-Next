@@ -15,6 +15,9 @@ concurrency:
   # Emulator instrumentation can take several minutes; do not kill an in-flight
   # verification run merely because another commit arrives on the same PR.
   cancel-in-progress: false
+  # Keep every commit's verification in the queue instead of replacing the
+  # previous pending run when another commit is pushed.
+  queue: max
 
 jobs:
   verify:
