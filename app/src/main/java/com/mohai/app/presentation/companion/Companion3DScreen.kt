@@ -21,8 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import android.opengl.EGLContext
 import android.util.Log
@@ -134,13 +132,6 @@ fun Companion3DScreen(onBack: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .semantics {
-                        contentDescription = if (modelLoaded) {
-                            "تم تحميل شخصية موهاي ثلاثية الأبعاد"
-                        } else {
-                            "جاري تحميل شخصية موهاي ثلاثية الأبعاد"
-                        }
-                    }
             ) {
                 rememberModelInstance(
                     modelLoader = modelLoader,
@@ -196,6 +187,14 @@ fun Companion3DScreen(onBack: () -> Unit) {
                     )
                 }
             }
+
+            // SceneView GPU surfaces do not reliably expose parent semantics to UiAutomator.
+            Text(
+                text = if (modelLoaded) "تم تحميل شخصية موهاي ثلاثية الأبعاد"
+                else "جاري تحميل شخصية موهاي ثلاثية الأبعاد",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(CompanionAnimation.entries.take(3), CompanionAnimation.entries.drop(3)).forEach { rowOptions ->
