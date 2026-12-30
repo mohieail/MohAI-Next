@@ -8,6 +8,30 @@ mkdir -p app/build/reports/androidTests/connected/debug
 adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt
 
 if [ "$test_status" -ne 0 ]; then
+  echo "::group::Android instrumentation failure details"
+  python3 - <<'PY'
+import glob
+import xml.etree.ElementTree as ET
+
+reports = glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True)
+found = False
+for report in reports:
+    try:
+        root = ET.parse(report).getroot()
+    except (ET.ParseError, OSError):
+        continue
+    for case in root.iter("testcase"):
+        failures = list(case.findall("failure")) + list(case.findall("error"))
+        for failure in failures:
+            found = True
+            print(f"FAILED TEST: {case.get('classname', '<unknown>')}.{case.get('name', '<unknown>')}")
+            print(f"DETAIL: {failure.get('message', '')}")
+            if failure.text:
+                print(failure.text[-12000:])
+if not found:
+    print("No failure nodes found in connected Android test XML reports.")
+PY
+  echo "::endgroup::"
   exit "$test_status"
 fi
 
