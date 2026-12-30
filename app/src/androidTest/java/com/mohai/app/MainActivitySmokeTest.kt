@@ -2,6 +2,7 @@ package com.mohai.app
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -28,7 +29,7 @@ class MainActivitySmokeTest {
 
     @Test
     fun homeAndSettingsScreensAreReachable() {
-        composeRule.onNodeWithText("MohAI").assertExists()
+        composeRule.onNodeWithTag("home_brand").assertExists()
         composeRule.onNodeWithText("ابدأ محادثة").assertExists()
 
         composeRule.onNodeWithText("الإعدادات").performClick()
@@ -52,7 +53,8 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("تشغيل الروبوت العائم فوق التطبيقات").assertExists()
 
         composeRule.onNodeWithText("رجوع").performClick()
-        composeRule.onNodeWithText("MohAI").assertExists()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("home_brand").assertExists()
     }
 
     @Test
