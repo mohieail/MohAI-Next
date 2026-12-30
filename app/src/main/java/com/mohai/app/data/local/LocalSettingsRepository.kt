@@ -15,7 +15,8 @@ class LocalSettingsRepository(context: Context) : SettingsRepository {
         floatingCompanionEnabled = preferences.getBoolean(KEY_FLOATING_COMPANION, false),
         wakePhraseEnabled = preferences.getBoolean(KEY_WAKE_PHRASE, false),
         geminiConnectionEnabled = preferences.getBoolean(KEY_GEMINI_ENABLED, false),
-        freeTierOnlyConsent = preferences.getBoolean(KEY_FREE_TIER_CONSENT, false)
+        freeTierOnlyConsent = preferences.getBoolean(KEY_FREE_TIER_CONSENT, false),
+        externalApiCostConsent = preferences.getBoolean(KEY_EXTERNAL_API_COST_CONSENT, false)
     )
 
     override suspend fun updateSettings(settings: UserSettings) {
@@ -26,6 +27,7 @@ class LocalSettingsRepository(context: Context) : SettingsRepository {
             .putBoolean(KEY_WAKE_PHRASE, settings.wakePhraseEnabled)
             .putBoolean(KEY_GEMINI_ENABLED, settings.geminiConnectionEnabled)
             .putBoolean(KEY_FREE_TIER_CONSENT, settings.freeTierOnlyConsent)
+            .putBoolean(KEY_EXTERNAL_API_COST_CONSENT, settings.externalApiCostConsent)
             .apply()
     }
 
@@ -36,5 +38,6 @@ class LocalSettingsRepository(context: Context) : SettingsRepository {
         const val KEY_WAKE_PHRASE = "wake_phrase"
         const val KEY_GEMINI_ENABLED = "gemini_connection_enabled"
         const val KEY_FREE_TIER_CONSENT = "gemini_free_tier_consent"
+        const val KEY_EXTERNAL_API_COST_CONSENT = "gemini_external_api_cost_consent"
     }
 }

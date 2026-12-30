@@ -2,7 +2,11 @@ package com.mohai.app
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -26,15 +30,37 @@ class MainActivitySmokeTest {
 
     @Test
     fun homeAndSettingsScreensAreReachable() {
-        composeRule.onNodeWithText("MohAI").assertExists()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithTag("home_brand").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("home_brand").assertExists()
         composeRule.onNodeWithText("ابدأ محادثة").assertExists()
 
         composeRule.onNodeWithText("الإعدادات").performClick()
         composeRule.onNodeWithText("المظهر الداكن").assertExists()
+        val settingsRepository = LocalSettingsRepository(
+            InstrumentationRegistry.getInstrumentation().targetContext
+        )
+        val previousDarkTheme = runBlocking { settingsRepository.getSettings().darkThemeEnabled }
+        composeRule.onNodeWithText("المظهر الداكن").performClick()
+        composeRule.waitForIdle()
+        assertEquals(
+            "Tapping the dark-theme row should persist the new value",
+            !previousDarkTheme,
+            runBlocking { settingsRepository.getSettings().darkThemeEnabled }
+        )
         composeRule.onNodeWithText("كلمة التنبيه الصوتية", substring = true).assertExists()
+        composeRule.onNodeWithText("الحساب").assertExists()
+        composeRule.onNodeWithText("الاستخدام والحدود").assertExists()
+        composeRule.onNodeWithText("استوديو الفيديو").assertExists()
+        composeRule.onNodeWithText("التخزين والمزامنة").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("تشغيل الروبوت العائم فوق التطبيقات").assertExists()
 
         composeRule.onNodeWithText("رجوع").performClick()
-        composeRule.onNodeWithText("MohAI").assertExists()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithTag("home_brand").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("home_brand").assertExists()
     }
 
     @Test

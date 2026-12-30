@@ -24,6 +24,9 @@ required={
 }
 missing=required-node_names
 if missing: raise SystemExit("FAIL: missing rig bones: "+", ".join(sorted(missing)))
+materials={m.get("name") for m in doc.get("materials",[])}
+if "MohAI_Turquoise_Emission" not in materials:
+    raise SystemExit("FAIL: GLB is missing named MohAI_Turquoise_Emission material")
 clips={a.get("name") for a in doc.get("animations",[])}
 expected={"Idle","Wave","Walk","Dance","Talk","Jump","Climb"}
 if expected-clips: raise SystemExit("FAIL: missing animation clips: "+", ".join(sorted(expected-clips)))

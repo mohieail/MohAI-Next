@@ -1,7 +1,17 @@
 package com.mohai.app.presentation.settings
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings as AndroidSettings
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,21 +23,28 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mohai.app.data.ai.GeminiApiKeyVault
 import com.mohai.app.data.local.LocalSettingsRepository
 import com.mohai.app.domain.settings.UserSettings
+import com.mohai.app.presentation.companion.CompanionOverlayService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -38,6 +55,7 @@ fun SettingsScreen(
     onDarkThemeChanged: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val vault = remember { GeminiApiKeyVault(context) }
     val scope = rememberCoroutineScope()
     var settings by remember { mutableStateOf(UserSettings()) }
@@ -47,6 +65,8 @@ fun SettingsScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var infoMessage by remember { mutableStateOf<String?>(null) }
     var showRobotCustomization by remember { mutableStateOf(false) }
+    var overlayRunning by remember { mutableStateOf(CompanionOverlayService.isRunning(context)) }
+    var overlayPermission by remember { mutableStateOf(AndroidSettings.canDrawOverlays(context)) }
 
     if (showRobotCustomization) {
         RobotCustomizationScreen(onBack = { showRobotCustomization = false })
@@ -58,6 +78,8 @@ fun SettingsScreen(
         errorMessage = null
         try {
             settings = repository.getSettings()
+            overlayRunning = CompanionOverlayService.isRunning(context)
+            overlayPermission = AndroidSettings.canDrawOverlays(context)
             loaded = true
         } catch (exception: Exception) {
             if (exception is CancellationException) throw exception
@@ -81,9 +103,46 @@ fun SettingsScreen(
         }
     }
 
+    // Keep long-lived Android callbacks in sync with the latest Compose state.
+    // DisposableEffect itself should not be restarted for every preference edit.
+    val latestSettings = rememberUpdatedState(settings)
+    val latestSave = rememberUpdatedState<(UserSettings) -> Unit> { next -> save(next) }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                overlayPermission = AndroidSettings.canDrawOverlays(context)
+                overlayRunning = CompanionOverlayService.isRunning(context)
+            }
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action == CompanionOverlayService.ACTION_STATE) {
+                    val running = intent.getBooleanExtra(CompanionOverlayService.EXTRA_RUNNING, false)
+                    overlayRunning = running
+                    if (loaded && latestSettings.value.floatingCompanionEnabled != running) {
+                        latestSave.value(latestSettings.value.copy(floatingCompanionEnabled = running))
+                    }
+                }
+            }
+        }
+        val filter = IntentFilter(CompanionOverlayService.ACTION_STATE)
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            context.registerReceiver(receiver, filter)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            runCatching { context.unregisterReceiver(receiver) }
+        }
+    }
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            Modifier.fillMaxSize().padding(20.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -93,6 +152,24 @@ fun SettingsScreen(
             if (!loaded && errorMessage == null) {
                 Text("جارٍ تحميل الإعدادات…")
             } else if (loaded) {
+                Text("الحساب", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "الحسابات وتسجيل الدخول واستعادة كلمة المرور غير موصولة بخدمة خلفية بعد. التطبيق يعمل حالياً محلياً ولا ينشئ حساباً وهمياً.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text("الاستخدام والحدود", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "عداد الطلبات وحدود الفيديو وسجل الاستخدام والتنبيهات المرتبطة بالحساب لم تُربط بعد بخدمة حساب أو نظام حصص.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text("المظهر واللغة", style = MaterialTheme.typography.titleLarge)
+                SettingSwitch("المظهر الداكن", settings.darkThemeEnabled) {
+                    save(settings.copy(darkThemeEnabled = it))
+                    onDarkThemeChanged(it)
+                }
+                Text("الواجهة العربية هي اللغة المفعّلة حالياً؛ لم يُربط تبديل كامل إلى الإنجليزية بعد.", style = MaterialTheme.typography.bodySmall)
+
+                Text("الروبوت المنبثق", style = MaterialTheme.typography.titleLarge)
                 Button(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { showRobotCustomization = true }
@@ -100,20 +177,55 @@ fun SettingsScreen(
                     Text("🤖 تخصيص الروبوت المنبثق")
                 }
                 Text(
-                    "الشخصيات والألوان والملابس والأحذية والقبعات والحجم ومسارات الحركة.",
+                    "تخصيص اللون والحجم والحركة واختيار الشخصية. الملابس والأحذية والقبعات تحتاج ملحقات ثلاثية الأبعاد فعلية قبل أن تغيّر شكل المجسم.",
                     style = MaterialTheme.typography.bodySmall
                 )
-                SettingSwitch("المظهر الداكن", settings.darkThemeEnabled) {
-                    save(settings.copy(darkThemeEnabled = it))
-                    onDarkThemeChanged(it)
+                SettingSwitch("تشغيل الروبوت العائم فوق التطبيقات", overlayRunning) { enabled ->
+                    if (enabled) {
+                        overlayPermission = AndroidSettings.canDrawOverlays(context)
+                        if (!overlayPermission) {
+                            errorMessage = "يجب منح إذن الظهور فوق التطبيقات أولاً. لم يتم تشغيل الخدمة."
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        Uri.parse("package:${context.packageName}")
+                                    )
+                                )
+                            }.onFailure {
+                                errorMessage = "تعذر فتح إعداد إذن الظهور فوق التطبيقات."
+                            }
+                        } else {
+                            try {
+                                val serviceIntent = Intent(context, CompanionOverlayService::class.java)
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    context.startForegroundService(serviceIntent)
+                                } else {
+                                    context.startService(serviceIntent)
+                                }
+                                infoMessage = "أُرسل طلب التشغيل. ستتغير الحالة بعد إضافة النافذة فعلياً."
+                                errorMessage = null
+                            } catch (failure: RuntimeException) {
+                                overlayRunning = false
+                                errorMessage = "تعذر بدء الروبوت العائم: ${failure.localizedMessage ?: "خطأ في Android"}"
+                            }
+                        }
+                    } else {
+                        context.stopService(Intent(context, CompanionOverlayService::class.java))
+                        overlayRunning = false
+                        infoMessage = "أُرسل طلب إيقاف الروبوت العائم."
+                    }
                 }
-                SettingSwitch("تفضيل تشغيل الروبوت العائم", settings.floatingCompanionEnabled) {
-                    save(settings.copy(floatingCompanionEnabled = it))
+                if (!overlayPermission) {
+                    Text("إذن الظهور فوق التطبيقات غير ممنوح.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
-                SettingSwitch("كلمة التنبيه الصوتية (تفضيل فقط حالياً)", settings.wakePhraseEnabled) {
+                SettingSwitch("كلمة التنبيه الصوتية (غير موصولة بعد)", settings.wakePhraseEnabled) {
                     save(settings.copy(wakePhraseEnabled = it))
                 }
-                Text("الاتصال بالذكاء الاصطناعي · Gemini", style = MaterialTheme.typography.titleLarge)
+
+                Text("نماذج الذكاء الاصطناعي", style = MaterialTheme.typography.titleLarge)
+                Text("المزود المتاح في هذا الإصدار: Gemini بمفتاح يضيفه المستخدم. لا يوجد تبديل تلقائي إلى نماذج مدفوعة.", style = MaterialTheme.typography.bodySmall)
+                Text("الاتصال بالذكاء الاصطناعي · Gemini", style = MaterialTheme.typography.titleMedium)
                 Text(
                     "أدخل مفتاحك هنا داخل التطبيق فقط. سيُشفّر باستخدام Android Keystore ولا يُحفظ كنص عادي.",
                     style = MaterialTheme.typography.bodySmall
@@ -156,20 +268,41 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall
                 )
                 SettingSwitch(
-                    "أوافق على استخدام الطبقة المجانية فقط، وأؤكد أن مشروع Google AI Studio مؤهل لها ولا توجد فوترة مفعّلة عليه",
+                    "أؤكد أنني تحققت من أهلية مشروعي للطبقة المجانية في Google AI Studio",
                     settings.freeTierOnlyConsent
                 ) {
                     save(settings.copy(freeTierOnlyConsent = it, geminiConnectionEnabled = false))
                 }
+                SettingSwitch(
+                    "أوافق صراحةً على احتمال احتساب رسوم من Google إذا كان مشروعي أو استخدامي خاضعاً للفوترة",
+                    settings.externalApiCostConsent
+                ) {
+                    save(settings.copy(externalApiCostConsent = it, geminiConnectionEnabled = false))
+                }
                 SettingSwitch("السماح بإرسال رسائلي إلى Gemini", settings.geminiConnectionEnabled) {
-                    if (it && (!hasGeminiKey || !settings.freeTierOnlyConsent)) {
-                        errorMessage = "احفظ المفتاح وفعّل موافقة الطبقة المجانية أولاً."
+                    if (it && (!hasGeminiKey || !settings.freeTierOnlyConsent || !settings.externalApiCostConsent)) {
+                        errorMessage = "يلزم حفظ المفتاح وتأكيد أهلية الطبقة المجانية والموافقة المنفصلة على احتمال الرسوم."
                     } else {
                         save(settings.copy(geminiConnectionEnabled = it))
                     }
                 }
                 Text(
-                    "لا يُرسل أي نص إلى Google قبل تفعيل الخيارين أعلاه. عند رفض الطلب أو نفاد الحصة نوقف الاتصال ولا نعيد المحاولة تلقائياً ولا نغيّر النموذج. لا يستطيع التطبيق قراءة حالة الفوترة من Google؛ لذلك لا تستخدم إلا مفتاح مشروع لا توجد عليه فوترة مفعّلة. إذا لم تكن متأكداً، اترك الاتصال متوقفاً.",
+                    "الحماية المالية: التطبيق يثبت نموذجاً واحداً ولا يبدّل إلى نموذج مدفوع، ولا يعيد المحاولة بعد نفاد الحصة أو رفض الطلب. لكنه لا يستطيع قراءة إعدادات فوترة مشروع Google ولا فرض سقف مالي على حسابك. لذلك يبقى الاتصال معطلاً افتراضياً، ولا يُفتح إلا بعد موافقتين منفصلتين: تأكيد الأهلية المجانية، وموافقة صريحة على احتمال الرسوم إذا كانت الفوترة مفعّلة. لإيقاف أي احتمال للرسوم، عطّل الفوترة من Google Cloud ولا تفعّل موافقة احتمال الرسوم هنا.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text("الخصوصية والأمان", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "مفتاح Gemini محفوظ مشفراً على الجهاز. الإرسال إلى Google متوقف افتراضياً ويحتاج الموافقات المنفصلة أعلاه. لا تعمل الكاميرا أو الميكروفون في الخلفية.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text("استوديو الفيديو", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "تحرير الفيديو وإعدادات الدقة ومعدل الإطارات وجودة التصدير غير متاحة في هذا الإصدار؛ لم أضع مفاتيح شكلية توحي بأنها تعمل.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text("التخزين والمزامنة", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "المحادثات والإعدادات والشخصيات المستوردة محفوظة محلياً على هذا الجهاز. الحساب السحابي ومزامنة Android–Windows والنسخ الاحتياطي غير مفعّلة بعد.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
@@ -190,11 +323,17 @@ private fun SettingSwitch(
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(title, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }

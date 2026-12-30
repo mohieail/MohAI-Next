@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.util.DisplayMetrics
+import android.util.Log
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
@@ -107,9 +108,40 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
         super.onStartCommand(intent, flags, startId)
         if (intent?.action == ACTION_STOP) {
             stopSelf()
-        } else {
+            return START_NOT_STICKY
+        }
+
+        // Do not enter foreground mode until the user-granted overlay capability
+        // is present. This makes permission failures explicit rather than leaving
+        // a foreground service that never displays the companion window.
+        if (!android.provider.Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "امنح موهاي إذن الظهور فوق التطبيقات أولاً.", Toast.LENGTH_LONG).show()
+            publishOverlayState(false)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+
+        try {
             startAsForegroundService()
             showOverlay()
+        } catch (failure: SecurityException) {
+            Log.e("MohAIOverlay", "Android denied the companion foreground service", failure)
+            Toast.makeText(
+                this,
+                "رفض Android تشغيل الروبوت. تحقق من أذونات خدمة foreground والظهور فوق التطبيقات.",
+                Toast.LENGTH_LONG
+            ).show()
+            publishOverlayState(false)
+            stopSelf(startId)
+        } catch (failure: RuntimeException) {
+            Log.e("MohAIOverlay", "Could not start or attach the companion overlay", failure)
+            Toast.makeText(
+                this,
+                "تعذر تشغيل الروبوت العائم: ${failure.localizedMessage ?: "خطأ في النظام"}",
+                Toast.LENGTH_LONG
+            ).show()
+            publishOverlayState(false)
+            stopSelf(startId)
         }
         return START_NOT_STICKY
     }
@@ -272,6 +304,7 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
             overlayLifecycleOwner.moveToResumed()
             overlayView = container
             overlayParams = params
+            publishOverlayState(true)
         } catch (_: SecurityException) {
             Toast.makeText(this, "تعذر عرض موهاي. تحقق من إذن الظهور فوق التطبيقات.", Toast.LENGTH_LONG).show()
             stopSelf()
@@ -350,14 +383,42 @@ class CompanionOverlayService : LifecycleService(), SavedStateRegistryOwner, Vie
         }
         overlayView = null
         overlayParams = null
+        publishOverlayState(false)
         overlayViewModelStore.clear()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
 
+    private fun publishOverlayState(running: Boolean) {
+        // SharedPreferences can outlive a force-stopped process. Keep a process-local
+        // liveness bit as the first gate so a stale persisted "true" is never reported
+        // after Android recreates the app process.
+        overlayActiveInThisProcess = running
+        getSharedPreferences(OVERLAY_PREFS, MODE_PRIVATE).edit()
+            .putBoolean(OVERLAY_RUNNING, running)
+            .apply()
+        sendBroadcast(
+            Intent(ACTION_STATE)
+                .setPackage(packageName)
+                .putExtra(EXTRA_RUNNING, running)
+        )
+    }
+
     companion object {
         const val ACTION_STOP = "com.mohai.app.action.STOP_COMPANION_OVERLAY"
+        const val ACTION_STATE = "com.mohai.app.action.COMPANION_OVERLAY_STATE"
+        const val EXTRA_RUNNING = "running"
+        private const val OVERLAY_PREFS = "mohai_overlay_state"
+        private const val OVERLAY_RUNNING = "running"
         private const val NOTIFICATION_CHANNEL_ID = "mohai_companion_overlay"
         private const val NOTIFICATION_ID = 4101
+
+        @Volatile
+        private var overlayActiveInThisProcess: Boolean = false
+
+        fun isRunning(context: android.content.Context): Boolean =
+            overlayActiveInThisProcess &&
+                context.getSharedPreferences(OVERLAY_PREFS, android.content.Context.MODE_PRIVATE)
+                    .getBoolean(OVERLAY_RUNNING, false)
     }
 }

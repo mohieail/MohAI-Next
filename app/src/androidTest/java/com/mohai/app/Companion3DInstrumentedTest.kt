@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.util.Log
 import com.mohai.app.domain.companion.MohAICharacterCatalogRepository
+import com.mohai.app.presentation.companion.CompanionOverlayService
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -40,8 +41,6 @@ class Companion3DInstrumentedTest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario.use {
-            device.waitForIdle()
-
             val previewEntry = device.wait(
                 Until.findObject(By.text("فتح معاينة الشخصية")),
                 5_000
@@ -57,6 +56,11 @@ class Companion3DInstrumentedTest {
                 10_000
             )
             assertNotNull("3D companion screen should open", screenTitle)
+            val previewModel = device.wait(
+                Until.findObject(By.text("تم تحميل شخصية موهاي ثلاثية الأبعاد")),
+                20_000
+            )
+            assertNotNull("Official GLB should load inside the 3D preview", previewModel)
 
             val previewAnimations = listOf("هدوء", "ترحيب", "مشي", "رقص", "تحدث", "قفز", "تسلق")
             for (label in previewAnimations) {
@@ -81,8 +85,6 @@ class Companion3DInstrumentedTest {
 
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario.use {
-            device.waitForIdle()
-
             val scroller = UiScrollable(UiSelector().scrollable(true))
             scroller.scrollTextIntoView("تشغيل الروبوت العائم")
             val startButton = device.wait(
@@ -103,6 +105,10 @@ class Companion3DInstrumentedTest {
                 15_000
             )
             assertNotNull("Rigged GLB model should load inside the floating overlay", loadedModel)
+            assertTrue(
+                "Overlay state must become running only after the system window is attached",
+                CompanionOverlayService.isRunning(targetContext)
+            )
 
             val floatingAnimations = listOf(
                 "هدوء" to "Idle",
@@ -127,7 +133,8 @@ class Companion3DInstrumentedTest {
                 val animationButton = device.wait(Until.findObject(By.text(label)), 3_000)
                 assertNotNull("Floating animation '$label' should be visible without scrolling", animationButton)
                 animationButton.click()
-                device.waitForIdle()
+                // The embedded 3D surface may continue rendering frames; the explicit
+                // animation-state wait below is more reliable than waiting for global idleness.
                 Thread.sleep(200)
                 // Compose accessibility nodes inside TYPE_APPLICATION_OVERLAY are not
                 // consistently exposed to UiAutomator. Verify the renderer's own state log
@@ -194,7 +201,20 @@ class Companion3DInstrumentedTest {
                 5_000
             )
             assertTrue("Floating overlay should be removed after close", removed)
+            val stateCleared = waitUntil(5_000) {
+                !CompanionOverlayService.isRunning(targetContext)
+            }
+            assertTrue("Overlay running state must clear after the window is removed", stateCleared)
         }
+    }
+
+    private fun waitUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (condition()) return true
+            Thread.sleep(100)
+        }
+        return condition()
     }
 
     private fun waitForAnimationState(device: UiDevice, clipName: String, timeoutMs: Long = 8_000): Boolean {
