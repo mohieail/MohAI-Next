@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main, develop, "feature/robot-customization-settings", "rebuild/character-system-v2"]
+    branches: [main, develop, "feature/robot-customization-settings", "rebuild/character-system-v2", "feature/real-robot-accessories-and-drawn-path"]
   pull_request:
     branches: ["**"]
   workflow_dispatch:
@@ -12,7 +12,12 @@ permissions:
 
 concurrency:
   group: android-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Emulator instrumentation can take several minutes; do not kill an in-flight
+  # verification run merely because another commit arrives on the same PR.
+  cancel-in-progress: false
+  # Keep every commit's verification in the queue instead of replacing the
+  # previous pending run when another commit is pushed.
+  queue: max
 
 jobs:
   verify:
@@ -82,6 +87,17 @@ jobs:
 
       - name: Run Android lint
         run: ./gradlew lintDebug --no-daemon
+
+      - name: Upload Android lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mohai-lint-report
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.sarif
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon

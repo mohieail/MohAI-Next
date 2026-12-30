@@ -11,5 +11,7 @@ data class UserSettings(
     val floatingCompanionEnabled: Boolean = false,
     val wakePhraseEnabled: Boolean = false,
     val geminiConnectionEnabled: Boolean = false,
-    val freeTierOnlyConsent: Boolean = false
+    val freeTierOnlyConsent: Boolean = false,
+    /** Separate explicit acknowledgement that Google account billing may apply if the project is billable. */
+    val externalApiCostConsent: Boolean = false
 )

@@ -174,7 +174,7 @@ fun RobotCustomizationScreen(onBack: () -> Unit) {
                 ChoiceRow(listOf("بدون قبعة", "قبعة رياضية", "قبعة رسمية", "خوذة فضاء"), hat) {
                     hat = it; saveString("hat", it)
                 }
-                Text("خيارات الملابس تظهر كاختيارات محفوظة؛ يلزم تجهيز نماذج/ملحقات ثلاثية الأبعاد متوافقة حتى تظهر على المجسم.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("الملابس والأحذية والقبعات تُحمّل كأجزاء ثلاثية الأبعاد مستقلة من مجسم MohAI، ويُظهر العارض الاختيار الحالي دون تغيير هوية الروبوت الأصلية.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             CustomizationCard("4 · حجم الروبوت", "التكبير والتصغير مع الحفاظ على تناسب الأبعاد.") {
@@ -195,7 +195,7 @@ fun RobotCustomizationScreen(onBack: () -> Unit) {
                     }
                 }
                 Text(
-                    "القفز والتعلّق والتسلق بالحبل مؤثرات مرئية داخل الشاشة، ولا تنفذ نقرات أو إجراءات داخل التطبيقات. اختيار النمط يُحفظ الآن؛ ربط كل نمط بمحرك الحركة الفعلي للنافذة العائمة خطوة تنفيذية تالية.",
+                    "الهدوء والترحيب والعشوائي والقفز/التسلق تشغّل حركات الشخصية داخل النافذة العائمة. القفز والتسلق لا يتفاعلان مع أيقونات تطبيقات حقيقية، ورسم المسار باليد غير منفّذ حالياً ولا يحرّك الروبوت.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

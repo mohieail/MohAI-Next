@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
@@ -33,6 +34,10 @@ import com.google.android.filament.Engine
 import io.github.sceneview.SceneView
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberModelInstance
+import io.github.sceneview.model.model
+import io.github.sceneview.model.renderableInstances
+import io.github.sceneview.model.renderableManager
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 
 private enum class FloatingAnimation(val clipName: String, val label: String) {
     IDLE("Idle", "هدوء"), WAVE("Wave", "ترحيب"), WALK("Walk", "مشي"),
@@ -62,11 +67,19 @@ fun FloatingCompanion3DContent() {
     }
     var robotScale by remember { mutableStateOf(robotPrefs.getFloat("size", 1f)) }
     var accentColor by remember { mutableStateOf(readRobotAccent(robotPrefs.getString("color", "الأبيض والفيروزي الأصلي"))) }
+    var movementMode by remember { mutableStateOf(robotPrefs.getString("movement", "هادئ") ?: "هادئ") }
+    var outfit by remember { mutableStateOf(robotPrefs.getString("outfit", "الافتراضي") ?: "الافتراضي") }
+    var shoes by remember { mutableStateOf(robotPrefs.getString("shoes", "الحذاء الأصلي") ?: "الحذاء الأصلي") }
+    var hat by remember { mutableStateOf(robotPrefs.getString("hat", "بدون قبعة") ?: "بدون قبعة") }
     DisposableEffect(robotPrefs) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
             when (key) {
                 "size" -> robotScale = prefs.getFloat("size", 1f)
                 "color" -> accentColor = readRobotAccent(prefs.getString("color", "الأبيض والفيروزي الأصلي"))
+                "movement" -> movementMode = prefs.getString("movement", "هادئ") ?: "هادئ"
+                "outfit" -> outfit = prefs.getString("outfit", "الافتراضي") ?: "الافتراضي"
+                "shoes" -> shoes = prefs.getString("shoes", "الحذاء الأصلي") ?: "الحذاء الأصلي"
+                "hat" -> hat = prefs.getString("hat", "بدون قبعة") ?: "بدون قبعة"
             }
         }
         robotPrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -97,6 +110,36 @@ fun FloatingCompanion3DContent() {
     LaunchedEffect(animation) {
         Log.i("MohAI3D", "Floating animation state: ${animation.clipName}")
     }
+    LaunchedEffect(movementMode) {
+        when (movementMode) {
+            "عشوائي" -> {
+                val sequence = listOf(
+                    FloatingAnimation.IDLE,
+                    FloatingAnimation.WAVE,
+                    FloatingAnimation.WALK,
+                    FloatingAnimation.DANCE,
+                    FloatingAnimation.TALK
+                )
+                var index = 0
+                while (true) {
+                    animation = sequence[index % sequence.size]
+                    index++
+                    delay(4_000)
+                }
+            }
+            "القفز والتعلّق بأيقونات التطبيقات والتسلق بحبل افتراضي" -> {
+                while (true) {
+                    animation = FloatingAnimation.JUMP
+                    delay(2_500)
+                    animation = FloatingAnimation.CLIMB
+                    delay(2_500)
+                }
+            }
+            "هادئ" -> animation = FloatingAnimation.IDLE
+            "تفاعلي مع المستخدم" -> animation = FloatingAnimation.WAVE
+            "رسم مسار باليد" -> animation = FloatingAnimation.IDLE
+        }
+    }
 
     MaterialTheme {
         Column(
@@ -120,10 +163,98 @@ fun FloatingCompanion3DContent() {
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                rememberModelInstance(modelLoader, characterModelPath)?.let { instance ->
+                rememberModelInstance(modelLoader = modelLoader, fileLocation = characterModelPath)?.let { instance ->
+                    // SceneView 4.18 does not dispose a previous Model when its file key changes.
+                    // Dispose this screen-owned instance on replacement and screen exit, after
+                    // the ModelNode below has detached from the Filament scene.
+                    DisposableEffect(modelLoader, instance) {
+                        onDispose {
+                            runCatching { modelLoader.destroyModel(instance.model) }
+                                .onFailure { Log.w("MohAI3D", "Could not release replaced floating model", it) }
+                        }
+                    }
                     LaunchedEffect(instance) {
                         modelLoaded = true
                         Log.i("MohAI3D", "Floating rigged GLB model loaded successfully")
+                    }
+                    LaunchedEffect(instance, outfit, shoes, hat) {
+                        // Accessory meshes are separate named GLB renderables. Put them on
+                        // Filament's hidden layer, then expose only the chosen variant.
+                        val selectedOutfit = when (outfit) {
+                            "بدلة رسمية" -> "Formal"
+                            "ملابس رياضية" -> "Sport"
+                            "ملابس يومية" -> "Casual"
+                            "زي رائد فضاء" -> "Space"
+                            else -> null
+                        }
+                        val selectedShoes = when (shoes) {
+                            "رياضي" -> "Sport"
+                            "كلاسيكي" -> "Classic"
+                            "مضيء" -> "Light"
+                            else -> null
+                        }
+                        val selectedHat = when (hat) {
+                            "قبعة رياضية" -> "Sport"
+                            "قبعة رسمية" -> "Formal"
+                            "خوذة فضاء" -> "Space"
+                            else -> null
+                        }
+                        var accessoryCount = 0
+                        var visibleAccessoryCount = 0
+                        instance.entities.forEach { entity ->
+                            val name = instance.model.getName(entity) ?: return@forEach
+                            val categoryAndVariant = when {
+                                name.startsWith("Accessory_Outfit_") -> "outfit" to name.removePrefix("Accessory_Outfit_").substringBefore("_")
+                                name.startsWith("Accessory_Shoes_") -> "shoes" to name.removePrefix("Accessory_Shoes_").substringBefore("_")
+                                name.startsWith("Accessory_Hat_") -> "hat" to name.removePrefix("Accessory_Hat_").substringBefore("_")
+                                else -> null
+                            } ?: return@forEach
+                            if (!instance.renderableManager.hasComponent(entity)) return@forEach
+                            val visible = when (categoryAndVariant.first) {
+                                "outfit" -> categoryAndVariant.second == selectedOutfit
+                                "shoes" -> categoryAndVariant.second == selectedShoes
+                                else -> categoryAndVariant.second == selectedHat
+                            }
+                            val renderable = instance.renderableManager.getInstance(entity)
+                            instance.renderableManager.setLayerMask(renderable, 0x01, if (visible) 0x01 else 0x00)
+                            accessoryCount++
+                            if (visible) visibleAccessoryCount++
+                        }
+                        Log.i("MohAI3D", "Applied 3D accessories: outfit=$outfit shoes=$shoes hat=$hat renderables=$accessoryCount visible=$visibleAccessoryCount")
+                    }
+                    LaunchedEffect(instance, accentColor) {
+                        // Match the named GLB material instead of relying on array order:
+                        // Blender/glTF exporters may reorder material instances between builds.
+                        // This keeps the approved pearl shell and black face unchanged.
+                        runCatching {
+                            // glTF material factors are linear multipliers. Convert Compose's
+                            // sRGB UI color before passing channels into Filament's glTF material.
+                            val linearAccent = accentColor.convert(ColorSpaces.LinearSrgb)
+                            val accentMaterials = instance.materialInstances.filter {
+                                it.material.name == "MohAI_Turquoise_Emission"
+                            }
+                            check(accentMaterials.isNotEmpty()) {
+                                "GLB is missing MohAI_Turquoise_Emission material"
+                            }
+                            accentMaterials.forEach { cyanMaterial ->
+                                cyanMaterial.setParameter(
+                                    "baseColorFactor",
+                                    linearAccent.red,
+                                    linearAccent.green,
+                                    linearAccent.blue,
+                                    linearAccent.alpha
+                                )
+                                cyanMaterial.setParameter(
+                                    "emissiveFactor",
+                                    linearAccent.red,
+                                    linearAccent.green,
+                                    linearAccent.blue
+                                )
+                            }
+                            Log.i("MohAI3D", "Applied robot accent to ${accentMaterials.size} named GLB material instance(s)")
+                        }.onFailure {
+                            Log.w("MohAI3D", "Could not apply selected robot accent material", it)
+                        }
                     }
                     ModelNode(
                         modelInstance = instance,

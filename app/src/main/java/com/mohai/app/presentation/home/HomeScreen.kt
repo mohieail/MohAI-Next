@@ -1,10 +1,14 @@
 package com.mohai.app.presentation.home
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,7 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -50,9 +56,13 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var destination by remember { mutableStateOf("home") }
     var overlayPermission by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
-    var overlayRunning by remember { mutableStateOf(false) }
+    var overlayRunning by remember { mutableStateOf(CompanionOverlayService.isRunning(context)) }
     val chatRepository = remember { LocalChatRepository(context) }
     val settingsRepository = remember { LocalSettingsRepository(context) }
+
+    BackHandler(enabled = destination != "home") {
+        destination = "home"
+    }
 
     if (destination == "chat") {
         ChatScreen(
@@ -79,14 +89,35 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 overlayPermission = Settings.canDrawOverlays(context)
+                overlayRunning = CompanionOverlayService.isRunning(context)
             }
         }
+        val stateReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action == CompanionOverlayService.ACTION_STATE) {
+                    overlayRunning = intent.getBooleanExtra(
+                        CompanionOverlayService.EXTRA_RUNNING,
+                        false
+                    )
+                }
+            }
+        }
+        val filter = IntentFilter(CompanionOverlayService.ACTION_STATE)
+        ContextCompat.registerReceiver(
+            context,
+            stateReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            runCatching { context.unregisterReceiver(stateReceiver) }
+        }
     }
 
     Surface(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("home_screen_root"),
         color = MaterialTheme.colorScheme.background
     ) {
         Column(
@@ -106,7 +137,8 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
                         text = "MohAI",
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.testTag("home_brand")
                     )
                     Text(
                         text = "مساعدك الذكي، دائماً بالقرب منك",
@@ -248,8 +280,7 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
                                     } else {
                                         context.startService(serviceIntent)
                                     }
-                                    overlayRunning = true
-                                    Toast.makeText(context, "تم إرسال أمر تشغيل موهاي العائم", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "تم إرسال طلب تشغيل موهاي؛ ستتحدث الحالة بعد ظهور النافذة فعلياً.", Toast.LENGTH_SHORT).show()
                                 } catch (failure: RuntimeException) {
                                     overlayRunning = false
                                     Toast.makeText(context, "تعذر تشغيل الروبوت: ${failure.localizedMessage ?: "خطأ في النظام"}", Toast.LENGTH_LONG).show()
@@ -262,7 +293,6 @@ fun HomeScreen(onDarkThemeChanged: (Boolean) -> Unit) {
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 context.stopService(Intent(context, CompanionOverlayService::class.java))
-                                overlayRunning = false
                             }
                         ) {
                             Text("إيقاف الروبوت العائم")
