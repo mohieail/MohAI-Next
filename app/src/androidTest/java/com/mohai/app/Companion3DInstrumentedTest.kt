@@ -57,7 +57,7 @@ class Companion3DInstrumentedTest {
             )
             assertNotNull("3D companion screen should open", screenTitle)
             val previewModel = device.wait(
-                Until.findObject(By.descContains("تم تحميل شخصية موهاي ثلاثية الأبعاد")),
+                Until.findObject(By.text("تم تحميل شخصية موهاي ثلاثية الأبعاد")),
                 20_000
             )
             assertNotNull("Official GLB should load inside the 3D preview", previewModel)
