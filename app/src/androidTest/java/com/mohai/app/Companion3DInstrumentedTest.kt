@@ -82,6 +82,12 @@ class Companion3DInstrumentedTest {
         val targetContext = instrumentation.targetContext
         val device = UiDevice.getInstance(instrumentation)
         device.executeShellCommand("appops set com.mohai.app SYSTEM_ALERT_WINDOW allow")
+        val customization = targetContext.getSharedPreferences("mohai_robot_customization", android.content.Context.MODE_PRIVATE)
+        customization.edit()
+            .putString("outfit", "ملابس رياضية")
+            .putString("shoes", "مضيء")
+            .putString("hat", "خوذة فضاء")
+            .apply()
 
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario.use {
@@ -105,6 +111,26 @@ class Companion3DInstrumentedTest {
                 15_000
             )
             assertNotNull("Rigged GLB model should load inside the floating overlay", loadedModel)
+            assertTrue(
+                "The floating GLB should contain and apply the selected 3D wearable meshes",
+                waitUntil(8_000) {
+                    val log = device.executeShellCommand("logcat -d -s MohAI3D:I")
+                    log.contains("Applied 3D accessories: outfit=ملابس رياضية shoes=مضيء hat=خوذة فضاء") &&
+                        log.contains("renderables=") && log.contains("visible=")
+                }
+            )
+            customization.edit()
+                .putString("outfit", "بدلة رسمية")
+                .putString("shoes", "كلاسيكي")
+                .putString("hat", "قبعة رسمية")
+                .apply()
+            assertTrue(
+                "Changing accessory preferences should update the visible 3D mesh selection",
+                waitUntil(8_000) {
+                    device.executeShellCommand("logcat -d -s MohAI3D:I")
+                        .contains("Applied 3D accessories: outfit=بدلة رسمية shoes=كلاسيكي hat=قبعة رسمية")
+                }
+            )
             assertTrue(
                 "Overlay state must become running only after the system window is attached",
                 CompanionOverlayService.isRunning(targetContext)
