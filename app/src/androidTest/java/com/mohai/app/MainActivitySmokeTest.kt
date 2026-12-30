@@ -57,10 +57,16 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("تشغيل الروبوت العائم فوق التطبيقات").assertExists()
 
         composeRule.onNodeWithText("رجوع").performClick()
-        composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithTag("home_brand").fetchSemanticsNodes().isNotEmpty()
+        // Assert the destination root and a primary action independently from
+        // the decorative brand label. This distinguishes navigation failure
+        // from a semantics/tagging issue on a single Text node.
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithTag("home_screen_root").fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodesWithTag("home_brand").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("home_brand").assertExists()
+        composeRule.onNodeWithTag("home_screen_root").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_brand").assertIsDisplayed()
+        composeRule.onNodeWithText("ابدأ محادثة").assertIsDisplayed()
     }
 
     @Test
