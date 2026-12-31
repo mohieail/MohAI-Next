@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main, develop, "feature/robot-customization-settings", "rebuild/character-system-v2", "feature/real-robot-accessories-and-drawn-path"]
+    branches: [main, develop, "feature/robot-customization-settings", "rebuild/character-system-v2", "feature/real-robot-accessories-and-drawn-path", "feature/mohai-testing-bridge"]
   pull_request:
     branches: ["**"]
   workflow_dispatch:
