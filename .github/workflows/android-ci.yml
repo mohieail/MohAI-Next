@@ -125,3 +125,24 @@ jobs:
           path: app/src/main/assets/models/mohai-main-rigged.glb
           if-no-files-found: error
           retention-days: 7
+
+  bridge-verify:
+    name: Verify MohAI testing bridge
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: testing-bridge
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install bridge dependencies
+        run: npm install --ignore-scripts
+      - name: Check bridge syntax
+        run: npm run check
+      - name: Test authorization and disconnect controls
+        run: npm test
