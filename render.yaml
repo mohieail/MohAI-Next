@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: mohai-testing-bridge
+    runtime: node
+    plan: free
+    rootDir: testing-bridge
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: MOHAI_BRIDGE_BEARER_TOKEN
+        generateValue: true
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_REPOSITORY
+        value: mohieail/MohAI-Next
+      - key: GITHUB_WORKFLOW_ID
+        value: android-ci.yml
+      - key: GITHUB_BRANCH
+        value: feature/mohai-testing-bridge
+      - key: MOHAI_BRIDGE_ENABLED
+        value: "false"
