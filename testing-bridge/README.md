@@ -42,3 +42,17 @@ The bridge exposes authenticated controls so an authorized owner can pause acces
 - `POST /control/connect` re-enables MCP requests after the owner chooses to reconnect.
 
 All three endpoints require the same HTTPS Bearer token as `/mcp`. Never embed this server token in a publicly distributed Android APK or web client. The current control is runtime in-memory state: a service restart returns to the value of `MOHAI_BRIDGE_ENABLED` (default disabled; set it to `true` only when explicitly enabling the connection). For a durable emergency revocation, disable the deployment or rotate `MOHAI_BRIDGE_BEARER_TOKEN`. The Android settings UI and a secure user-facing pairing/revocation flow are not yet integrated; these endpoints are the server-side foundation, not proof of an in-app toggle.
+
+
+## Free Render deployment
+
+The repository includes a Render Blueprint at the repository root. To deploy without choosing a paid plan:
+
+1. Sign in to Render and choose **New → Blueprint**.
+2. Select the public `mohieail/MohAI-Next` repository and the `feature/mohai-testing-bridge` branch.
+3. Review the service and keep the instance plan set to **Free**. Do not upgrade it.
+4. In the service environment settings, add `GITHUB_TOKEN` as a secret environment variable. Use a fine-grained token limited to this repository with Actions read/write, Contents read, and Metadata read only.
+5. Keep `MOHAI_BRIDGE_ENABLED=false` initially. Render generates the bearer secret automatically from the Blueprint; copy it only into a secure password manager and never into chat, source control, or the Android app.
+6. Deploy and verify the public `/health` endpoint returns `{"status":"ok"}`. The MCP endpoint is `https://YOUR-SERVICE.onrender.com/mcp`.
+
+Render's free web service may sleep after inactivity and take time to wake. Free-tier availability and limits are controlled by Render and can change. Do not select a paid instance or add paid services. The service remains disconnected until the owner explicitly enables it through the authenticated control endpoint. Deployment alone does not connect ChatGPT; a supported custom MCP connector must still be configured.
