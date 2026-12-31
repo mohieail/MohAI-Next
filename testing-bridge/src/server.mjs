@@ -15,6 +15,7 @@ const repo = process.env.GITHUB_REPOSITORY ?? "mohieail/MohAI-Next";
 const workflow = process.env.GITHUB_WORKFLOW_ID ?? "android-ci.yml";
 const branch = process.env.GITHUB_BRANCH ?? "feature/mohai-testing-bridge";
 const port = Number(process.env.PORT ?? 8787);
+let connected = process.env.MOHAI_BRIDGE_ENABLED !== "false";
 
 function authorized(req) {
   const header = req.headers.authorization ?? "";
@@ -81,8 +82,24 @@ function createMcpServer() {
 }
 
 const http = createServer(async (req, res) => {
-  if (req.url !== "/mcp" || req.method !== "POST") return res.writeHead(404).end("Not found");
+  if (!["/mcp", "/control/status", "/control/disconnect", "/control/connect"].includes(req.url ?? "")) return res.writeHead(404).end("Not found");
   if (!authorized(req)) return res.writeHead(401, { "WWW-Authenticate": "Bearer" }).end("Unauthorized");
+  if (req.url === "/control/status" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify({ connected }));
+    return;
+  }
+  if (req.url === "/control/disconnect" && req.method === "POST") {
+    connected = false;
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify({ connected: false, message: "MohAI bridge disconnected; MCP requests are blocked." }));
+    return;
+  }
+  if (req.url === "/control/connect" && req.method === "POST") {
+    connected = true;
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify({ connected: true }));
+    return;
+  }
+  if (req.url !== "/mcp" || req.method !== "POST") return res.writeHead(405).end("Method not allowed");
+  if (!connected) return res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify({ error: "MohAI bridge is disconnected" }));
   const server = createMcpServer();
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   res.on("close", () => { void transport.close(); void server.close(); });
