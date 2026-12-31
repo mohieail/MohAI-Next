@@ -82,7 +82,7 @@ function createMcpServer() {
 }
 
 const http = createServer(async (req, res) => {
-  const pathname = new URL(req.url ?? "/", "http://localhost").pathname.replace(/\\/$/, "") || "/";
+  const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
   if (req.method === "GET" && pathname === "/") {
     return res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" })
       .end(JSON.stringify({ service: "MohAI Testing Bridge", status: "live", health: "/health", mcp: "/mcp" }));
