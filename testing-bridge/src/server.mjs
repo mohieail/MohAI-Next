@@ -82,24 +82,32 @@ function createMcpServer() {
 }
 
 const http = createServer(async (req, res) => {
-  if (req.url === "/health" && req.method === "GET") return res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify({ status: "ok" }));
-  if (!["/mcp", "/control/status", "/control/disconnect", "/control/connect"].includes(req.url ?? "")) return res.writeHead(404).end("Not found");
+  const pathname = new URL(req.url ?? "/", "http://localhost").pathname.replace(/\\/$/, "") || "/";
+  if (req.method === "GET" && pathname === "/") {
+    return res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" })
+      .end(JSON.stringify({ service: "MohAI Testing Bridge", status: "live", health: "/health", mcp: "/mcp" }));
+  }
+  if (req.method === "GET" && pathname === "/health") {
+    return res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" })
+      .end(JSON.stringify({ status: "ok" }));
+  }
+  if (!["/mcp", "/control/status", "/control/disconnect", "/control/connect"].includes(pathname)) return res.writeHead(404).end("Not found");
   if (!authorized(req)) return res.writeHead(401, { "WWW-Authenticate": "Bearer" }).end("Unauthorized");
-  if (req.url === "/control/status" && req.method === "GET") {
+  if (pathname === "/control/status" && req.method === "GET") {
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify({ connected }));
     return;
   }
-  if (req.url === "/control/disconnect" && req.method === "POST") {
+  if (pathname === "/control/disconnect" && req.method === "POST") {
     connected = false;
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify({ connected: false, message: "MohAI bridge disconnected; MCP requests are blocked." }));
     return;
   }
-  if (req.url === "/control/connect" && req.method === "POST") {
+  if (pathname === "/control/connect" && req.method === "POST") {
     connected = true;
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify({ connected: true }));
     return;
   }
-  if (req.url !== "/mcp" || req.method !== "POST") return res.writeHead(405).end("Method not allowed");
+  if (pathname !== "/mcp" || req.method !== "POST") return res.writeHead(405).end("Method not allowed");
   if (!connected) return res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify({ error: "MohAI bridge is disconnected" }));
   const server = createMcpServer();
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
