@@ -82,6 +82,7 @@ function createMcpServer() {
 }
 
 const http = createServer(async (req, res) => {
+  if (req.url === "/health" && req.method === "GET") return res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify({ status: "ok" }));
   if (!["/mcp", "/control/status", "/control/disconnect", "/control/connect"].includes(req.url ?? "")) return res.writeHead(404).end("Not found");
   if (!authorized(req)) return res.writeHead(401, { "WWW-Authenticate": "Bearer" }).end("Unauthorized");
   if (req.url === "/control/status" && req.method === "GET") {
