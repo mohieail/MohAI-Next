@@ -15,7 +15,7 @@ const repo = process.env.GITHUB_REPOSITORY ?? "mohieail/MohAI-Next";
 const workflow = process.env.GITHUB_WORKFLOW_ID ?? "android-ci.yml";
 const branch = process.env.GITHUB_BRANCH ?? "feature/mohai-testing-bridge";
 const port = Number(process.env.PORT ?? 8787);
-let connected = process.env.MOHAI_BRIDGE_ENABLED !== "false";
+let connected = process.env.MOHAI_BRIDGE_ENABLED === "true";
 
 function authorized(req) {
   const header = req.headers.authorization ?? "";
