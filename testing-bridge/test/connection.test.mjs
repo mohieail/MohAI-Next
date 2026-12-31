@@ -45,6 +45,10 @@ test("bridge requires authorization and supports immediate disconnect/reconnect"
   }
   assert.equal(ready, true, `Bridge did not start: ${logs}`);
 
+  const health = await fetch(`${base}/health`);
+  assert.equal(health.status, 200);
+  assert.deepEqual(await health.json(), { status: "ok" });
+
   const unauthorized = await fetch(`${base}/control/status`);
   assert.equal(unauthorized.status, 401);
 
