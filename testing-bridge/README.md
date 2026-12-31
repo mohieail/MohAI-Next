@@ -32,3 +32,13 @@ This first milestone does **not** provide arbitrary shell access, ADB access, ca
 5. Add end-to-end tests for auth, branch pinning, workflow dispatch, and denial paths.
 
 A successful CI dispatch is not a successful test. Always inspect the completed run and its artifacts before reporting pass/fail.
+
+## Connection control
+
+The bridge exposes authenticated controls so an authorized owner can pause access at any time:
+
+- `GET /control/status` returns whether the bridge is connected.
+- `POST /control/disconnect` immediately blocks new MCP requests with HTTP 503.
+- `POST /control/connect` re-enables MCP requests after the owner chooses to reconnect.
+
+All three endpoints require the same HTTPS Bearer token as `/mcp`. Never embed this server token in a publicly distributed Android APK or web client. The current control is runtime in-memory state: a service restart returns to the value of `MOHAI_BRIDGE_ENABLED` (default enabled). For a durable emergency revocation, disable the deployment or rotate `MOHAI_BRIDGE_BEARER_TOKEN`. The Android settings UI and a secure user-facing pairing/revocation flow are not yet integrated; these endpoints are the server-side foundation, not proof of an in-app toggle.
