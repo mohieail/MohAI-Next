@@ -1,6 +1,7 @@
 package com.mohai.app.presentation.testing
 
 import android.content.Context
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -14,6 +15,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +26,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -107,6 +110,22 @@ fun AndroidTestingAgentPanel(context: Context) {
     var paired by remember { mutableStateOf(vault.read() != null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf(if (paired) "يوجد رمز جهاز محفوظ محلياً؛ تحقق من حالة الجلسة." else "غير مقترن. لا يتم الاتصال قبل إدخال رمز الاقتران.") }
+
+    LaunchedEffect(paired) {
+        while (paired) {
+            val token = vault.read()
+            if (token != null) {
+                runCatching {
+                    request("/device/heartbeat", JSONObject()
+                        .put("app_version", "0.3.0")
+                        .put("android_version", Build.VERSION.RELEASE ?: "unknown")
+                        .put("screen", "settings")
+                        .put("overlay_running", false), token)
+                }.onFailure { message = "تعذّر إرسال نبضة الوكيل: ${it.message ?: "انقطاع اتصال"}" }
+            }
+            delay(60_000)
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("وكيل اختبار Android", style = MaterialTheme.typography.titleLarge)
