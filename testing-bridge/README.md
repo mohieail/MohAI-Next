@@ -66,7 +66,7 @@ The bridge now includes a server-side OpenAI Responses API route for a future Mo
 - `POST /ai/openai/chat` requires a valid paired-device token, an explicit per-request `consent: true`, and a short text-only conversation.
 - The route is hard-disabled unless `MOHAI_OPENAI_API_ENABLED=true`, `OPENAI_API_KEY`, and `OPENAI_MODEL` are all configured on Render.
 - The default is disabled. No OpenAI API key has been added to Render, and no paid API request can be made in the current configuration.
-- The route uses the Responses API with `store: false`, limits requests to 10 per paired device per UTC day, limits the message count and total input size, and never silently falls back to another provider.
+- The route uses the Responses API with `store: false`, limits requests to 10 per paired device per UTC day in process memory (the counter resets if the service restarts), limits the message count and total input size, and never silently falls back to another provider. This is a preliminary abuse guard, not a durable billing cap.
 - This is a backend milestone only. The Android chat UI is not yet wired to this endpoint. Pairing and an authenticated user-facing chat integration must be verified before enabling it.
 
 Do not set `MOHAI_OPENAI_API_ENABLED=true` or add an OpenAI key until the owner explicitly approves paid API use and reviews the intended model and usage limits. API billing is separate from a ChatGPT subscription.
