@@ -192,6 +192,7 @@ def build_body(arm):
         curve.body=text_value; curve.size=size; curve.align_x="CENTER"; curve.align_y="CENTER"; curve.extrude=.001
         obj=bpy.data.objects.new(name,curve); bpy.context.collection.objects.link(obj)
         obj.location=location; obj.rotation_euler=rotation
+        bpy.ops.object.select_all(action="DESELECT")
         bpy.context.view_layer.objects.active=obj; obj.select_set(True)
         bpy.ops.object.convert(target="MESH"); obj=bpy.context.object; obj.name=name
         obj.parent=arm; obj.parent_type="BONE"; obj.parent_bone=bone
