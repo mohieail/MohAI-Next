@@ -50,7 +50,7 @@ test("OpenAI gateway reports disabled and rejects chat without making a paid req
   assert.equal(status.status, 200);
   const statusBody = await status.json();
   assert.equal(statusBody.enabled, false);
-  assert.equal(statusBody.billing_enabled, false);
+  assert.equal(statusBody.paid_requests_enabled, false);
 
   const chat = await fetch(`${base}/ai/openai/chat`, {
     method: "POST",
