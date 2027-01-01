@@ -20,6 +20,7 @@ function sendJson(res, status, body) {
     "Cache-Control": "no-store",
     "Pragma": "no-cache"
   }).end(JSON.stringify(body));
+  return true;
 }
 
 async function readBody(req) {
