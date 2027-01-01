@@ -132,180 +132,127 @@ def text_badge(arm, mat):
     return o
 
 def build_body(arm):
-    # The approved reference is a compact, armored white-and-turquoise companion:
-    # broad rounded rectangular head, glossy black visor, cyan eye rings, antenna,
-    # layered shoulder/limb armor, chest core, and a lit rear power module.
-    pearl=material("Pearl_White_Ceramic",(.78,.84,.94),.42,.23)
-    pearl_light=material("Pearl_Highlight",(.91,.94,1.0),.32,.2)
-    graphite=material("Graphite_Joints",(.012,.025,.043),.76,.22)
-    cyan=material("MohAI_Turquoise_Emission",(.0,.66,.82),.22,.17,(.0,.85,1.0))
-    cyan_dark=material("Turquoise_Enamel",(.0,.28,.38),.48,.2)
-    screen=material("Face_Black_Glass",(.002,.008,.021),.45,.08)
-    rubber=material("Sole_Rubber",(.009,.018,.03),.25,.42)
+    # MohAI Bubble: a complete redesign around one elegant, floating pearl orb.
+    # The old humanoid torso/head/legs are intentionally not built. The existing
+    # rig remains compatible with Android animation and accessory selection.
+    pearl = material("Pearl_White_Ceramic", (.84,.90,.98), .38, .19)
+    pearl_light = material("Pearl_Highlight", (.97,.98,1.0), .28, .16)
+    graphite = material("Graphite_Joints", (.012,.025,.043), .72, .20)
+    cyan = material("MohAI_Turquoise_Emission", (.0,.66,.82), .20, .16, (.0,.85,1.0))
+    cyan_dark = material("Turquoise_Enamel", (.0,.25,.34), .42, .20)
+    screen = material("Face_Black_Glass", (.001,.006,.018), .48, .07)
+    rubber = material("Hover_Pod_Dark", (.008,.018,.028), .30, .34)
 
-    # Torso: a broad curved armor shell, distinct shoulder collar and articulated waist.
-    cube("Torso_Armored_Carapace",(0,0,1.56),(.88,.52,.64),"Chest",arm,pearl,.22)
-    cube("Chest_Inner_Bib",(0,-.275,1.57),(.68,.08,.51),"Chest",arm,pearl_light,.14)
-    uv("Neck_Actuator",(0,0,1.93),(.20,.20,.16),"Neck",arm,graphite)
-    torus("Neck_Collar",(0,0,1.94),.19,.035,"Neck",arm,cyan_dark)
-    uv("Abdomen_Actuator",(0,0,1.17),(.30,.27,.20),"Spine",arm,graphite)
-    cube("Waist_Armor",(0,-.015,1.13),(.63,.43,.22),"Spine",arm,pearl,.09)
-    uv("Pelvis_Armor",(0,0,.96),(.36,.29,.20),"Hips",arm,pearl)
+    # Main silhouette: one large, softly rounded, high-quality floating bubble.
+    uv("MohAI_Bubble_Main_Shell", (0,0,1.43), (.72,.56,.78), "Chest", arm, pearl, 64, 40)
+    uv("MohAI_Bubble_Inner_Light", (0,-.025,1.46), (.665,.515,.72), "Chest", arm, pearl_light, 56, 36)
+    # The thin equatorial energy seam makes the orb read as a designed robot,
+    # not a plain sphere. It stays behind the front display.
+    torus("MohAI_Bubble_Equator_Ring", (0,0,1.43), .625, .022, "Chest", arm, cyan_dark, rotation=(0,0,0))
+    torus("MohAI_Bubble_Upper_Orbit", (0,0,1.52), .685, .012, "Chest", arm, pearl_light, rotation=(math.radians(18),0,0))
 
-    # Distinctive chest reactor and subtle diagonal turquoise armor inlays.
-    uv("Chest_Core_Housing",(0,-.337,1.66),(.19,.045,.19),"Chest",arm,graphite)
-    torus("Chest_Core_Ring",(0,-.377,1.66),.137,.026,"Chest",arm,cyan)
-    uv("Chest_Core_Light",(0,-.382,1.66),(.105,.025,.105),"Chest",arm,cyan)
-    for side,label in [(-1,"L"),(1,"R")]:
-        stripe=cube("Chest_Turquoise_Inlay_"+label,(side*.31,-.327,1.65),(.065,.025,.30),"Chest",arm,cyan_dark,.025)
-        stripe.rotation_euler[1]=side*math.radians(-13)
-        uv("Chest_Accent_Lamp_"+label,(side*.34,-.35,1.48),(.035,.018,.055),"Chest",arm,cyan,20,12)
-    # Permanent MohAI identity display integrated into the lower abdomen.
-    # The dark glass panel is framed by pearl ceramic and a turquoise illuminated rim.
-    display_frame = cube(
-        "Abdomen_Display_Frame", (0,-.326,1.365), (.405,.075,.235),
-        "Spine", arm, graphite, .055
-    )
-    display_rim = cube(
-        "Abdomen_Display_Rim", (0,-.369,1.365), (.365,.035,.195),
-        "Spine", arm, cyan_dark, .045
-    )
-    display_glass = cube(
-        "Abdomen_Display_Glass", (0,-.391,1.365), (.325,.018,.155),
-        "Spine", arm, screen, .032
-    )
-    # Export the wordmark as mesh geometry so it remains visible in glTF/Filament.
-    display_text_curve = bpy.data.curves.new("MohAI_Abdomen_Display_Text", "FONT")
-    display_text_curve.body = "Moh AI"
-    display_text_curve.size = .082
-    display_text_curve.align_x = "CENTER"
-    display_text_curve.align_y = "CENTER"
-    display_text_curve.extrude = .001
-    display_text = bpy.data.objects.new("MohAI_Abdomen_Display_Text", display_text_curve)
-    bpy.context.collection.objects.link(display_text)
-    display_text.location = (0,-.404,1.365)
-    display_text.rotation_euler = (math.pi/2,0,0)
-    bpy.context.view_layer.objects.active = display_text
-    display_text.select_set(True)
+    # Large curved black face window integrated into the orb.
+    uv("Head_Shell", (0,-.455,1.75), (.485,.075,.335), "Chest", arm, pearl_light, 48, 32)
+    uv("Face_Display", (0,-.515,1.75), (.445,.055,.295), "Chest", arm, screen, 48, 32)
+    torus("Face_Display_Turquoise_Rim", (0,-.515,1.75), .445, .018, "Chest", arm, cyan, rotation=(math.pi/2,0,0))
+    for x, side in [(-.19,"L"),(.19,"R")]:
+        uv("Eye_Inner_Glass_"+side, (x,-.572,1.79), (.105,.022,.115), "Chest", arm, cyan_dark, 32, 20)
+        uv("Eye_Pupil_"+side, (x,-.590,1.79), (.061,.014,.076), "Chest", arm, cyan, 32, 20)
+        uv("Eye_Glint_"+side, (x-.025,-.604,1.825), (.022,.009,.024), "Chest", arm, pearl_light, 16, 12)
+    uv("Smile", (0,-.577,1.59), (.115,.018,.026), "Chest", arm, cyan, 28, 16)
+
+    # A refined antenna and luminous floating crown.
+    uv("Antenna_Base", (0,0,2.17), (.12,.12,.07), "Head", arm, graphite)
+    cylinder("Antenna_Stem", (0,0,2.18), (0,0,2.37), .025, "Head", arm, graphite, 24)
+    uv("Antenna_Lamp_Core", (0,0,2.41), (.075,.075,.075), "Head", arm, cyan, 32, 20)
+    torus("Antenna_Lamp_Rim", (0,0,2.41), .087, .012, "Head", arm, pearl_light, rotation=(0,0,0))
+
+    # Circular chest reactor remains a distinct feature, scaled for the orb body.
+    uv("Chest_Core_Housing", (0,-.535,1.20), (.17,.035,.17), "Chest", arm, graphite)
+    torus("Chest_Core_Ring", (0,-.565,1.20), .132, .024, "Chest", arm, cyan, rotation=(math.pi/2,0,0))
+    uv("Chest_Core_Light", (0,-.575,1.20), (.095,.022,.095), "Chest", arm, cyan, 28, 18)
+
+    # Larger, readable Moh AI identity panel on the lower front of the bubble.
+    cube("Abdomen_Display_Frame", (0,-.435,1.00), (.49,.075,.235), "Chest", arm, graphite, .075)
+    cube("Abdomen_Display_Rim", (0,-.478,1.00), (.445,.035,.195), "Chest", arm, cyan_dark, .055)
+    cube("Abdomen_Display_Glass", (0,-.500,1.00), (.405,.018,.155), "Chest", arm, screen, .045)
+    label_curve = bpy.data.curves.new("MohAI_Abdomen_Display_Text", "FONT")
+    label_curve.body = "Moh AI"
+    label_curve.size = .112
+    label_curve.align_x = "CENTER"
+    label_curve.align_y = "CENTER"
+    label_curve.extrude = .0015
+    label = bpy.data.objects.new("MohAI_Abdomen_Display_Text", label_curve)
+    bpy.context.collection.objects.link(label)
+    label.location = (0,-.513,1.00)
+    label.rotation_euler = (math.pi/2,0,0)
+    bpy.context.view_layer.objects.active = label
+    label.select_set(True)
     bpy.ops.object.convert(target="MESH")
-    display_text = bpy.context.object
-    display_text.name = "MohAI_Abdomen_Display_Text"
-    display_text.parent = arm
-    display_text.parent_type = "BONE"
-    display_text.parent_bone = "Spine"
-    display_text.data.materials.append(cyan)
-    for polygon in display_text.data.polygons:
-        polygon.use_smooth = True
+    label = bpy.context.object
+    label.name = "MohAI_Abdomen_Display_Text"
+    label.parent = arm
+    label.parent_type = "BONE"
+    label.parent_bone = "Chest"
+    label.data.materials.append(cyan)
 
-    # Wide, softly squared helmet shell and large black glass facial display.
-    cube("Head_Shell",(0,0,2.22),(1.04,.78,.82),"Head",arm,pearl,.25)
-    cube("Head_Front_Bezel",(0,-.386,2.22),(.91,.075,.65),"Head",arm,pearl_light,.20)
-    cube("Face_Display",(0,-.432,2.22),(.82,.055,.55),"Head",arm,screen,.17)
-    for x,side in [(-.205,"L"),(.205,"R")]:
-        torus("Eye_Turquoise_Ring_"+side,(x,-.472,2.26),.104,.026,"Head",arm,cyan)
-        uv("Eye_Inner_Glass_"+side,(x,-.469,2.26),(.071,.018,.078),"Head",arm,cyan_dark,32,20)
-        uv("Eye_Pupil_"+side,(x,-.49,2.26),(.039,.012,.047),"Head",arm,screen,24,16)
-        uv("Eye_Glint_"+side,(x-.016,-.506,2.282),(.018,.009,.020),"Head",arm,pearl_light,16,12)
-        brow=uv("Eyebrow_"+side,(x,-.47,2.405),(.105,.018,.018),"Head",arm,cyan,24,12)
-        brow.rotation_euler[1]=(1 if side == "L" else -1)*math.radians(5)
-    uv("Smile",(0,-.477,2.055),(.115,.018,.038),"Jaw",arm,cyan,24,16)
-    uv("Mouth_Inner",(0,-.491,2.057),(.070,.012,.018),"Jaw",arm,screen,24,12)
+    # Compact articulated side arms emerge from the orb; they remain expressive.
+    for side, label in [(-1,"Left"),(1,"Right")]:
+        uv(label+"_Shoulder_Joint", (side*.59,0,1.62), (.145,.15,.15), label+"Shoulder", arm, graphite)
+        uv(label+"_Shoulder_Armor", (side*.64,-.015,1.64), (.17,.19,.19), label+"Shoulder", arm, pearl_light)
+        torus(label+"_Shoulder_Light_Ring", (side*.67,-.02,1.64), .105, .018, label+"Shoulder", arm, cyan, rotation=(0,math.pi/2,0))
+        cylinder(label+"_UpperArm_Core", (side*.68,0,1.60), (side*.86,0,1.43), .075, label+"UpperArm", arm, graphite, 24)
+        uv(label+"_UpperArm_Armor", (side*.78,-.01,1.51), (.105,.12,.16), label+"UpperArm", arm, pearl, 28, 18)
+        uv(label+"_Elbow_Joint", (side*.86,0,1.43), (.085,.09,.085), label+"Forearm", arm, graphite)
+        cylinder(label+"_Forearm_Core", (side*.87,0,1.42), (side*1.00,-.015,1.30), .055, label+"Forearm", arm, graphite, 20)
+        uv(label+"_Forearm_Armor", (side*.94,-.025,1.35), (.085,.10,.12), label+"Forearm", arm, pearl_light)
+        torus(label+"_Wrist_Ring", (side*1.00,-.015,1.30), .065, .016, label+"Hand", arm, cyan, rotation=(0,math.pi/2,0))
+        uv(label+"_Palm", (side*1.04,-.025,1.27), (.105,.10,.105), label+"Hand", arm, pearl_light)
+        uv(label+"_Finger_Tip_1", (side*1.12,-.04,1.22), (.035,.035,.045), label+"Index", arm, graphite, 16, 12)
+        uv(label+"_Finger_Tip_2", (side*1.10,-.04,1.31), (.035,.035,.045), label+"Middle", arm, graphite, 16, 12)
 
-    # Turquoise crown plate, articulated dark antenna and luminous spherical tip.
-    cube("Crown_Graphite_Base",(0,-.015,2.635),(.56,.30,.075),"Head",arm,graphite,.055)
-    cube("Crown_Turquoise_Plate",(0,-.035,2.675),(.48,.25,.055),"Head",arm,cyan_dark,.045)
-    cube("Crown_Light_Inlay",(0,-.17,2.682),(.25,.025,.018),"Head",arm,cyan,.008)
-    cylinder("Antenna_Stem",(0,0,2.66),(0,0,2.91),.032,"Head",arm,graphite,24)
-    uv("Antenna_Lamp_Core",(0,0,2.96),(.065,.065,.065),"Head",arm,cyan,32,20)
-    torus("Antenna_Lamp_Rim",(0,0,2.96),.073,.012,"Head",arm,pearl_light,rotation=(0,0,0))
-    uv("Antenna_Base",(0,0,2.64),(.105,.10,.055),"Head",arm,graphite)
+    # Two compact anti-gravity pods replace the old humanoid legs and boots.
+    # Their cyan exhaust rings visually lift the main orb off the screen.
+    for side, label in [(-1,"L"),(1,"R")]:
+        uv("Hover_Pod_"+label+"_Housing", (side*.29,0,.53), (.19,.22,.14), "Chest", arm, graphite)
+        uv("Hover_Pod_"+label+"_Pearl_Cap", (side*.29,-.015,.57), (.16,.19,.095), "Chest", arm, pearl_light)
+        torus("Hover_Pod_"+label+"_Glow_Ring", (side*.29,0,.43), .125, .022, "Chest", arm, cyan, rotation=(0,0,0))
+        uv("Hover_Pod_"+label+"_Light", (side*.29,-.01,.42), (.075,.075,.035), "Chest", arm, cyan, 24, 14)
 
-    # Large side audio pucks with bright cyan inner discs and white outer rings.
-    for side,label in [(-1,"L"),(1,"R")]:
-        cylinder("Ear_Puck_Graphite_"+label,(side*.49,0,2.20),(side*.58,0,2.20),.19,"Head",arm,graphite,40)
-        cylinder("Ear_Puck_Pearl_Rim_"+label,(side*.575,0,2.20),(side*.62,0,2.20),.158,"Head",arm,pearl_light,40)
-        cylinder("Ear_Puck_Cyan_Core_"+label,(side*.62,0,2.20),(side*.645,0,2.20),.115,"Head",arm,cyan_dark,40)
-        cylinder("Ear_Puck_Light_"+label,(side*.645,0,2.20),(side*.66,0,2.20),.078,"Head",arm,cyan,40)
-
-    # Rear power module: visible on the back view of the official character.
-    cube("Back_Power_Module_Frame",(0,.285,1.57),(.46,.085,.48),"Chest",arm,graphite,.09)
-    cube("Back_Power_Module_Enamel",(0,.336,1.57),(.35,.035,.38),"Chest",arm,cyan_dark,.06)
-    cube("Back_Power_Core",(0,.359,1.57),(.075,.018,.28),"Chest",arm,cyan,.025)
-    for side in [-1,1]:
-        uv("Back_Power_Indicator_"+str(side),(side*.115,.36,1.57),(.025,.015,.12),"Chest",arm,cyan,20,12)
-
-    # Shoulder caps sit over dark ball-joints; the forearms and hands are visibly segmented.
-    for side,label in [(-1,"Left"),(1,"Right")]:
-        uv(label+"_Shoulder_Joint",(side*.48,0,1.78),(.17,.20,.17),label+"Shoulder",arm,graphite)
-        cube(label+"_Shoulder_Armor",(side*.49,-.015,1.80),(.33,.40,.27),label+"Shoulder",arm,pearl,.13)
-        uv(label+"_Shoulder_Cyan_Pip",(side*.54,-.235,1.80),(.07,.025,.09),label+"Shoulder",arm,cyan,24,16)
-        cylinder(label+"_UpperArm_Core",(side*.62,0,1.66),(side*.72,0,1.42),.095,label+"UpperArm",arm,graphite,28)
-        uv(label+"_UpperArm_Armor",(side*.67,-.025,1.55),(.135,.17,.23),label+"UpperArm",arm,pearl,32,20)
-        uv(label+"_Elbow_Joint",(side*.72,0,1.40),(.12,.13,.12),label+"Forearm",arm,graphite)
-        uv(label+"_Forearm_Armor",(side*.755,-.015,1.23),(.15,.17,.25),label+"Forearm",arm,pearl_light,32,20)
-        uv(label+"_Forearm_Turquoise_Inlay",(side*.82,-.145,1.23),(.045,.025,.13),label+"Forearm",arm,cyan,24,16)
-        torus(label+"_Wrist_Ring",(side*.78,0,1.08),.09,.022,label+"Hand",arm,cyan_dark,rotation=(0,math.pi/2,0))
-        uv(label+"_Palm",(side*.80,-.025,.99),(.12,.12,.14),label+"Hand",arm,graphite)
-        uv(label+"_Hand_Backplate",(side*.80,-.105,1.00),(.09,.025,.075),label+"Hand",arm,pearl)
-        cylinder(label+"_Thumb_Geometry",(side*.72,-.04,1.00),(side*.68,-.05,.91),.027,label+"Thumb",arm,pearl_light,16)
-        cylinder(label+"_Index_Geometry",(side*.78,-.04,.96),(side*.78,-.05,.87),.023,label+"Index",arm,pearl_light,16)
-        cylinder(label+"_Middle_Geometry",(side*.84,-.04,.96),(side*.85,-.05,.87),.023,label+"Middle",arm,pearl_light,16)
-        uv(label+"_Finger_Tip_1",(side*.78,-.05,.865),(.024,.024,.026),label+"Index",arm,graphite,16,12)
-        uv(label+"_Finger_Tip_2",(side*.85,-.05,.865),(.024,.024,.026),label+"Middle",arm,graphite,16,12)
-
-    # Armored thighs, glowing turquoise kneepads, shin guards and broad boots.
-    for side,label in [(-1,"Left"),(1,"Right")]:
-        uv(label+"_Hip_Joint",(side*.23,0,.91),(.15,.17,.14),label+"UpperLeg",arm,graphite)
-        uv(label+"_Thigh_Armor",(side*.23,-.01,.73),(.19,.23,.28),label+"UpperLeg",arm,pearl_light)
-        uv(label+"_Knee_Joint",(side*.23,-.015,.51),(.145,.16,.13),label+"LowerLeg",arm,graphite)
-        cube(label+"_Knee_Plate",(side*.23,-.155,.52),(.245,.085,.25),label+"LowerLeg",arm,cyan_dark,.09)
-        cube(label+"_Knee_Light",(side*.23,-.207,.52),(.145,.025,.17),label+"LowerLeg",arm,cyan,.055)
-        uv(label+"_Shin_Armor",(side*.23,0,.30),(.175,.205,.25),label+"LowerLeg",arm,pearl)
-        uv(label+"_Shin_Side_Light",(side*.385,-.045,.30),(.035,.045,.105),label+"LowerLeg",arm,cyan,24,16)
-        torus(label+"_Ankle_Ring",(side*.23,0,.16),.13,.028,label+"Ankle",arm,graphite)
-        uv(label+"_Boot_Upper",(side*.23,-.105,.105),(.245,.32,.155),label+"Foot",arm,pearl_light)
-        uv(label+"_Boot_Sole",(side*.23,-.105,.018),(.25,.33,.055),label+"Foot",arm,rubber)
-        cube(label+"_Boot_Toe_Light",(side*.23,-.402,.115),(.205,.028,.045),label+"Toe",arm,cyan,.02)
-        uv(label+"_Boot_Side_Light",(side*.405,-.14,.12),(.028,.075,.045),label+"Foot",arm,cyan,20,12)
-
-    # Real wearable meshes. Each variant is a separate named GLB node so the
-    # Android renderer can toggle it independently without replacing the mascot.
-    # Outfit shells are attached to Chest; hats to Head; shoe overlays to Foot.
+    # Wearables become bubble-compatible floating shell trims, crown styles and pod skins.
     outfit_specs = [
-      ("Formal", (0.12,0.19,0.31), (.90,.72,.60)),
-      ("Sport", (0.04,0.30,0.42), (.75,.92,.80)),
-      ("Casual", (0.20,0.12,0.08), (.88,.78,.66)),
-      ("Space", (0.08,0.24,0.36), (.78,.86,.98)),
+        ("Formal", (.12,.19,.31), (.90,.72,.60)),
+        ("Sport", (.04,.30,.42), (.75,.92,.80)),
+        ("Casual", (.20,.12,.08), (.88,.78,.66)),
+        ("Space", (.08,.24,.36), (.78,.86,.98)),
     ]
     for variant, tint, highlight in outfit_specs:
-      outer=material("Accessory_"+variant+"_Fabric",tint,.18,.48)
-      trim=material("Accessory_"+variant+"_Trim",highlight,.28,.34)
-      cube("Accessory_Outfit_"+variant+"_Torso",(0,-.305,1.57),(.76,.105,.49),"Chest",arm,outer,.13)
-      cube("Accessory_Outfit_"+variant+"_ChestTrim",(0,-.366,1.57),(.66,.025,.075),"Chest",arm,trim,.025)
-      for side,label in [(-1,"L"),(1,"R")]:
-        cube("Accessory_Outfit_"+variant+"_Shoulder_"+label,(side*.49,-.02,1.80),(.36,.43,.29),"Chest",arm,outer,.12)
-    # Distinct hat silhouettes, each built as a wearable mesh on the head bone.
-    hat_white=material("Accessory_Hat_White",(.82,.88,.96),.35,.25)
-    hat_dark=material("Accessory_Hat_Dark",(.025,.07,.12),.45,.28)
-    hat_cyan=material("Accessory_Hat_Cyan",(.0,.45,.58),.30,.22,(.0,.5,.7))
-    # Sports cap: crown + forward visor.
-    uv("Accessory_Hat_Sport_Crown",(0,-.01,2.70),(.31,.27,.13),"Head",arm,hat_cyan)
-    cube("Accessory_Hat_Sport_Visor",(0,-.255,2.665),(.48,.24,.045),"Head",arm,hat_dark,.035)
-    # Formal cap: low cylindrical crown and narrow brim.
-    cylinder("Accessory_Hat_Formal_Crown",(0,0,2.65),(0,0,2.79),.27,"Head",arm,hat_dark,40)
-    cylinder("Accessory_Hat_Formal_Brim",(0,0,2.655),(0,0,2.68),.34,"Head",arm,hat_white,40)
-    # Space helmet: outer transparent-look ring and crown dome.
-    uv("Accessory_Hat_Space_Dome",(0,0,2.69),(.48,.43,.20),"Head",arm,hat_white)
-    torus("Accessory_Hat_Space_Rim",(0,-.01,2.63),.43,.035,"Head",arm,hat_cyan,rotation=(0,0,0))
-    # Shoe styles wrap the original boots with independent toe/sole geometry.
-    shoe_sport=material("Accessory_Shoe_Sport",(.02,.12,.19),.35,.3)
-    shoe_classic=material("Accessory_Shoe_Classic",(.16,.08,.035),.38,.3)
-    shoe_light=material("Accessory_Shoe_Light",(.0,.52,.66),.25,.2,(.0,.8,1.0))
-    for side,label in [(-1,"L"),(1,"R")]:
-      uv("Accessory_Shoes_Sport_"+label,(side*.23,-.19,.13),(.255,.30,.13),"LeftFoot" if side<0 else "RightFoot",arm,shoe_sport)
-      uv("Accessory_Shoes_Classic_"+label,(side*.23,-.17,.12),(.25,.29,.12),"LeftFoot" if side<0 else "RightFoot",arm,shoe_classic)
-      uv("Accessory_Shoes_Light_"+label,(side*.23,-.18,.14),(.26,.31,.14),"LeftFoot" if side<0 else "RightFoot",arm,shoe_light)
-    return {"pearl":pearl,"graphite":graphite,"cyan":cyan,"screen":screen,"rubber":rubber}
+        outer = material("Accessory_"+variant+"_Fabric", tint, .18, .42)
+        trim = material("Accessory_"+variant+"_Trim", highlight, .28, .30)
+        torus("Accessory_Outfit_"+variant+"_Torso", (0,0,1.32), .665, .045, "Chest", arm, outer, rotation=(0,0,0))
+        torus("Accessory_Outfit_"+variant+"_ChestTrim", (0,0,1.32), .69, .018, "Chest", arm, trim, rotation=(0,0,0))
+        for side, label in [(-1,"L"),(1,"R")]:
+            uv("Accessory_Outfit_"+variant+"_Shoulder_"+label, (side*.62,-.01,1.63), (.19,.20,.18), "Chest", arm, outer, 24, 16)
+
+    hat_white = material("Accessory_Hat_White", (.82,.88,.96), .35, .25)
+    hat_dark = material("Accessory_Hat_Dark", (.025,.07,.12), .45, .28)
+    hat_cyan = material("Accessory_Hat_Cyan", (.0,.45,.58), .30, .22, (.0,.5,.7))
+    uv("Accessory_Hat_Sport_Crown", (0,0,2.20), (.34,.29,.13), "Head", arm, hat_cyan)
+    cube("Accessory_Hat_Sport_Visor", (0,-.22,2.15), (.50,.25,.045), "Head", arm, hat_dark, .035)
+    cylinder("Accessory_Hat_Formal_Crown", (0,0,2.16), (0,0,2.29), .27, "Head", arm, hat_dark, 40)
+    cylinder("Accessory_Hat_Formal_Brim", (0,0,2.15), (0,0,2.18), .35, "Head", arm, hat_white, 40)
+    uv("Accessory_Hat_Space_Dome", (0,0,2.17), (.48,.43,.20), "Head", arm, hat_white)
+    torus("Accessory_Hat_Space_Rim", (0,0,2.12), .43, .035, "Head", arm, hat_cyan, rotation=(0,0,0))
+
+    shoe_sport = material("Accessory_Shoe_Sport", (.02,.12,.19), .35, .30)
+    shoe_classic = material("Accessory_Shoe_Classic", (.16,.08,.035), .38, .30)
+    shoe_light = material("Accessory_Shoe_Light", (.0,.52,.66), .25, .20, (.0,.8,1.0))
+    for side, label in [(-1,"L"),(1,"R")]:
+        uv("Accessory_Shoes_Sport_"+label, (side*.29,-.01,.55), (.20,.23,.12), "Chest", arm, shoe_sport)
+        uv("Accessory_Shoes_Classic_"+label, (side*.29,-.01,.55), (.20,.23,.12), "Chest", arm, shoe_classic)
+        uv("Accessory_Shoes_Light_"+label, (side*.29,-.01,.55), (.20,.23,.12), "Chest", arm, shoe_light)
+
+    return {"pearl":pearl, "graphite":graphite, "cyan":cyan, "screen":screen, "rubber":rubber}
 
 def animate(arm):
     bpy.context.scene.render.fps=24
