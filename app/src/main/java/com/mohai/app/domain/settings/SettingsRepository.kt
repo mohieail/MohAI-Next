@@ -13,5 +13,9 @@ data class UserSettings(
     val geminiConnectionEnabled: Boolean = false,
     val freeTierOnlyConsent: Boolean = false,
     /** Separate explicit acknowledgement that Google account billing may apply if the project is billable. */
-    val externalApiCostConsent: Boolean = false
+    val externalApiCostConsent: Boolean = false,
+    /** OpenAI backend connection is independent from Gemini and disabled by default. */
+    val openAiConnectionEnabled: Boolean = false,
+    /** Explicit permission for paid OpenAI API usage; never inferred from ChatGPT subscription. */
+    val openAiPaidUsageConsent: Boolean = false
 )
