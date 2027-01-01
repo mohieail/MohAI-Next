@@ -79,7 +79,7 @@ fun ChatScreen(
             messages.clear()
             messages.addAll(repository.getMessages(threadId))
             val settings = settingsRepository.getSettings()
-            aiEnabled = settings.geminiConnectionEnabled &&
+            aiEnabled = !settings.openAiConnectionEnabled && settings.geminiConnectionEnabled &&
                 settings.freeTierOnlyConsent && settings.externalApiCostConsent && vault.hasKey()
             openAiConnectionEnabled = settings.openAiConnectionEnabled
             openAiPaidConsent = settings.openAiPaidUsageConsent
