@@ -24,18 +24,23 @@ required={
 }
 missing=required-node_names
 if missing: raise SystemExit("FAIL: missing rig bones: "+", ".join(sorted(missing)))
-# The approved visual direction is now a floating bubble robot, not the old humanoid shell.
-required_bubble_nodes = {
-    "MohAI_Bubble_Main_Shell",
-    "Face_Display",
-    "Face_Display_Turquoise_Rim",
-    "Hover_Pod_L_Housing",
-    "Hover_Pod_R_Housing",
-    "Chest_Core_Light",
+# Approved humanoid silhouette and both independent torso displays.
+required_character_nodes = {
+    "Head_Shell", "Torso_Main_Chest_Armor", "Torso_Abdomen_Armor",
+    "Pelvis_Armor", "Left_UpperArm_Armor", "Right_UpperArm_Armor",
+    "Left_Thigh_Armor", "Right_Thigh_Armor", "Left_Boot", "Right_Boot",
+    "Face_Display", "Face_Display_Turquoise_Rim", "Chest_Core_Light",
+    "Abdomen_Display_Frame", "Abdomen_Display_Rim", "Abdomen_Display_Glass",
+    "MohAI_Abdomen_Display_Text",
+    "Back_Display_Frame", "Back_Display_Rim", "Back_Display_Glass",
+    "MohAI_Back_Display_Text",
 }
-missing_bubble = required_bubble_nodes - node_names
-if missing_bubble:
-    raise SystemExit("FAIL: missing floating-bubble character geometry: " + ", ".join(sorted(missing_bubble)))
+missing_character = required_character_nodes - node_names
+if missing_character:
+    raise SystemExit("FAIL: missing approved humanoid character parts: " + ", ".join(sorted(missing_character)))
+if "MohAI_Bubble_Main_Shell" in node_names:
+    raise SystemExit("FAIL: obsolete floating-bubble geometry is still present")
+
 # Wearable accessories must be exported as independent, named mesh nodes.
 accessory_nodes = [n.get("name", "") for n in nodes if n.get("name", "").startswith("Accessory_")]
 required_accessory_prefixes = (
@@ -91,4 +96,4 @@ for mesh_index in skinned_mesh_indices:
 for clip in doc["animations"]:
     if not clip.get("channels") or not clip.get("samplers"):
         raise SystemExit("FAIL: empty animation clip: "+clip["name"])
-print("MOHAI_V2_VALID", "bones=",len(required), "clips=",",".join(sorted(expected)), "meshes=",len(doc.get("meshes",[])), "accessories=",len(accessory_nodes))
+print("MOHAI_V2_VALID", "bones=",len(required), "clips=",",".join(sorted(expected)), "meshes=",len(doc.get("meshes",[])), "accessories=",len(accessory_nodes), "front_display=present", "rear_display=present")
