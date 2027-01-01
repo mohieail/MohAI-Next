@@ -50,8 +50,8 @@ export async function handleOpenAiRoute(req, res, { deviceFor }) {
   if (pathname === "/ai/status" && req.method === "GET") {
     return sendJson(res, 200, {
       provider: "openai",
-      enabled: process.env.MOHAI_OPENAI_API_ENABLED === "true" && Boolean(process.env.OPENAI_API_KEY),
-      billing_enabled: false,
+      enabled: process.env.MOHAI_OPENAI_API_ENABLED === "true" && Boolean(process.env.OPENAI_API_KEY) && Boolean(process.env.OPENAI_MODEL),
+      paid_requests_enabled: process.env.MOHAI_OPENAI_API_ENABLED === "true" && Boolean(process.env.OPENAI_API_KEY) && Boolean(process.env.OPENAI_MODEL),
       requires_device_pairing: true,
       requires_per_request_consent: true
     });
