@@ -2,9 +2,6 @@ package com.mohai.app.presentation.testing
 
 import android.content.Context
 import android.os.Build
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.util.Base64
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.mohai.app.data.testing.PairedDeviceTokenVault
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -31,54 +29,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 private const val BRIDGE_URL = "https://mohai-testing-bridge-15mt.onrender.com"
-private const val KEY_ALIAS = "mohai_testing_agent_token_v1"
-
-private class DeviceTokenVault(context: Context) {
-    private val prefs = context.getSharedPreferences("mohai_testing_agent", Context.MODE_PRIVATE)
-
-    private fun key(): SecretKey {
-        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        generator.init(KeyGenParameterSpec.Builder(
-            KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-        ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setRandomizedEncryptionRequired(true).build())
-        return generator.generateKey()
-    }
-
-    fun save(token: String) {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key())
-        val encrypted = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
-        prefs.edit().putString("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
-            .putString("token", Base64.encodeToString(encrypted, Base64.NO_WRAP)).apply()
-    }
-
-    fun read(): String? = runCatching {
-        val iv = Base64.decode(prefs.getString("iv", null), Base64.NO_WRAP)
-        val encrypted = Base64.decode(prefs.getString("token", null), Base64.NO_WRAP)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
-        String(cipher.doFinal(encrypted), Charsets.UTF_8)
-    }.getOrNull()
-
-    fun clear() {
-        prefs.edit().clear().apply()
-        runCatching {
-            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(KEY_ALIAS)
-        }
-    }
-}
-
 private suspend fun request(path: String, body: JSONObject? = null, token: String? = null): JSONObject =
     withContext(Dispatchers.IO) {
         val connection = (URL(BRIDGE_URL + path).openConnection() as HttpURLConnection).apply {
@@ -104,7 +56,7 @@ private suspend fun request(path: String, body: JSONObject? = null, token: Strin
 
 @Composable
 fun AndroidTestingAgentPanel(context: Context) {
-    val vault = remember { DeviceTokenVault(context.applicationContext) }
+    val vault = remember { PairedDeviceTokenVault(context.applicationContext) }
     val scope = rememberCoroutineScope()
     var code by remember { mutableStateOf("") }
     var paired by remember { mutableStateOf(vault.read() != null) }
