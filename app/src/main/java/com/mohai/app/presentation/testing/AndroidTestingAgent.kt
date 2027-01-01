@@ -108,11 +108,32 @@ fun AndroidTestingAgentPanel(context: Context) {
     val scope = rememberCoroutineScope()
     var code by remember { mutableStateOf("") }
     var paired by remember { mutableStateOf(vault.read() != null) }
+    var sessionChecked by remember { mutableStateOf(vault.read() == null) }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf(if (paired) "يوجد رمز جهاز محفوظ محلياً؛ تحقق من حالة الجلسة." else "غير مقترن. لا يتم الاتصال قبل إدخال رمز الاقتران.") }
+    var message by remember { mutableStateOf(if (paired) "جارٍ التحقق من جلسة الجهاز…" else "غير مقترن. لا يتم الاتصال قبل إدخال رمز الاقتران.") }
 
-    LaunchedEffect(paired) {
-        while (paired) {
+    // A locally stored token is not proof that the server session is still valid.
+    LaunchedEffect(Unit) {
+        val token = vault.read()
+        if (token != null) {
+            try {
+                val status = request("/device/status", token = token)
+                message = "الجهاز مرتبط: ${status.optString("device_name", "MohAI")}."
+            } catch (failure: Exception) {
+                if (failure.message?.contains("HTTP 401") == true) {
+                    vault.clear()
+                    paired = false
+                    message = "انتهت جلسة الاقتران أو أُلغيت. أعد الاقتران برمز جديد."
+                } else {
+                    message = "تعذر التحقق من الخادم حالياً؛ احتفظنا بالرمز وسنحاول مجدداً عند عودة الاتصال."
+                }
+            }
+        }
+        sessionChecked = true
+    }
+
+    LaunchedEffect(paired, sessionChecked) {
+        while (paired && sessionChecked) {
             val token = vault.read()
             if (token != null) {
                 runCatching {
