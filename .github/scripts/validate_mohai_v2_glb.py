@@ -24,6 +24,18 @@ required={
 }
 missing=required-node_names
 if missing: raise SystemExit("FAIL: missing rig bones: "+", ".join(sorted(missing)))
+# The approved visual direction is now a floating bubble robot, not the old humanoid shell.
+required_bubble_nodes = {
+    "MohAI_Bubble_Main_Shell",
+    "Face_Display",
+    "Face_Display_Turquoise_Rim",
+    "Hover_Pod_L_Housing",
+    "Hover_Pod_R_Housing",
+    "Chest_Core_Light",
+}
+missing_bubble = required_bubble_nodes - node_names
+if missing_bubble:
+    raise SystemExit("FAIL: missing floating-bubble character geometry: " + ", ".join(sorted(missing_bubble)))
 # Wearable accessories must be exported as independent, named mesh nodes.
 accessory_nodes = [n.get("name", "") for n in nodes if n.get("name", "").startswith("Accessory_")]
 required_accessory_prefixes = (
