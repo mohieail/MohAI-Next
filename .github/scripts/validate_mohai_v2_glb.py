@@ -38,6 +38,16 @@ if missing_accessories:
     raise SystemExit("FAIL: missing wearable accessory meshes: " + ", ".join(missing_accessories))
 if len(accessory_nodes) < 20:
     raise SystemExit(f"FAIL: expected at least 20 wearable mesh nodes, found {len(accessory_nodes)}")
+# The permanent abdomen identity display must be present in the exported model.
+required_display_nodes = {
+    "Abdomen_Display_Frame",
+    "Abdomen_Display_Rim",
+    "Abdomen_Display_Glass",
+    "MohAI_Abdomen_Display_Text",
+}
+missing_display = required_display_nodes - node_names
+if missing_display:
+    raise SystemExit("FAIL: missing MohAI abdomen display parts: " + ", ".join(sorted(missing_display)))
 materials={m.get("name") for m in doc.get("materials",[])}
 if "MohAI_Turquoise_Emission" not in materials:
     raise SystemExit("FAIL: GLB is missing named MohAI_Turquoise_Emission material")
