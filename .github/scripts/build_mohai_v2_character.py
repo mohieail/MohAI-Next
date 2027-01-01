@@ -160,7 +160,42 @@ def build_body(arm):
         stripe=cube("Chest_Turquoise_Inlay_"+label,(side*.31,-.327,1.65),(.065,.025,.30),"Chest",arm,cyan_dark,.025)
         stripe.rotation_euler[1]=side*math.radians(-13)
         uv("Chest_Accent_Lamp_"+label,(side*.34,-.35,1.48),(.035,.018,.055),"Chest",arm,cyan,20,12)
-    text_badge(arm,cyan)
+    # Permanent MohAI identity display integrated into the lower abdomen.
+    # The dark glass panel is framed by pearl ceramic and a turquoise illuminated rim.
+    display_frame = cube(
+        "Abdomen_Display_Frame", (0,-.326,1.365), (.405,.075,.235),
+        "Spine", arm, graphite, .055
+    )
+    display_rim = cube(
+        "Abdomen_Display_Rim", (0,-.369,1.365), (.365,.035,.195),
+        "Spine", arm, cyan_dark, .045
+    )
+    display_glass = cube(
+        "Abdomen_Display_Glass", (0,-.391,1.365), (.325,.018,.155),
+        "Spine", arm, screen, .032
+    )
+    # Export the wordmark as mesh geometry so it remains visible in glTF/Filament.
+    display_text_curve = bpy.data.curves.new("MohAI_Abdomen_Display_Text", "FONT")
+    display_text_curve.body = "Moh AI"
+    display_text_curve.size = .082
+    display_text_curve.align_x = "CENTER"
+    display_text_curve.align_y = "CENTER"
+    display_text_curve.extrude = .001
+    display_text = bpy.data.objects.new("MohAI_Abdomen_Display_Text", display_text_curve)
+    bpy.context.collection.objects.link(display_text)
+    display_text.location = (0,-.404,1.365)
+    display_text.rotation_euler = (math.pi/2,0,0)
+    bpy.context.view_layer.objects.active = display_text
+    display_text.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    display_text = bpy.context.object
+    display_text.name = "MohAI_Abdomen_Display_Text"
+    display_text.parent = arm
+    display_text.parent_type = "BONE"
+    display_text.parent_bone = "Spine"
+    display_text.data.materials.append(cyan)
+    for polygon in display_text.data.polygons:
+        polygon.use_smooth = True
 
     # Wide, softly squared helmet shell and large black glass facial display.
     cube("Head_Shell",(0,0,2.22),(1.04,.78,.82),"Head",arm,pearl,.25)
