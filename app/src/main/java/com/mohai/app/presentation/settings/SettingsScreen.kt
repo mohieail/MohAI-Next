@@ -299,9 +299,40 @@ fun SettingsScreen(
                     "الحماية المالية: التطبيق يثبت نموذجاً واحداً ولا يبدّل إلى نموذج مدفوع، ولا يعيد المحاولة بعد نفاد الحصة أو رفض الطلب. لكنه لا يستطيع قراءة إعدادات فوترة مشروع Google ولا فرض سقف مالي على حسابك. لذلك يبقى الاتصال معطلاً افتراضياً، ولا يُفتح إلا بعد موافقتين منفصلتين: تأكيد الأهلية المجانية، وموافقة صريحة على احتمال الرسوم إذا كانت الفوترة مفعّلة. لإيقاف أي احتمال للرسوم، عطّل الفوترة من Google Cloud ولا تفعّل موافقة احتمال الرسوم هنا.",
                     style = MaterialTheme.typography.bodySmall
                 )
+                Text("الاتصال بـ OpenAI · عبر خادم MohAI", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "هذا تكامل منفصل عن اشتراك ChatGPT. استخدام OpenAI API قد يترتب عليه دفع مستقل. المفتاح يبقى على الخادم ولا يُحفظ داخل التطبيق.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                SettingSwitch(
+                    "أوافق صراحةً على احتمال احتساب رسوم لاستخدام OpenAI API",
+                    settings.openAiPaidUsageConsent
+                ) { enabled ->
+                    save(settings.copy(
+                        openAiPaidUsageConsent = enabled,
+                        openAiConnectionEnabled = if (enabled) settings.openAiConnectionEnabled else false
+                    ))
+                }
+                SettingSwitch(
+                    "السماح باتصال MohAI مع OpenAI",
+                    settings.openAiConnectionEnabled
+                ) { enabled ->
+                    if (enabled && !settings.openAiPaidUsageConsent) {
+                        errorMessage = "فعّل موافقة الرسوم بشكل مستقل أولاً. لم يتم إرسال أي طلب."
+                    } else {
+                        save(settings.copy(openAiConnectionEnabled = enabled))
+                    }
+                }
+                Text(
+                    if (settings.openAiConnectionEnabled && settings.openAiPaidUsageConsent)
+                        "OpenAI محدد. سيظل كل طلب متوقفاً ما لم تمنح موافقة مستقلة من شاشة المحادثة، كما يجب أن تكون البوابة مفعّلة على الخادم."
+                    else
+                        "OpenAI متوقف افتراضياً. لا يوجد مفتاح API على الخادم حالياً، ولن تُرسل طلبات مدفوعة.",
+                    style = MaterialTheme.typography.bodySmall
+                )
                 Text("الخصوصية والأمان", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "مفتاح Gemini محفوظ مشفراً على الجهاز. الإرسال إلى Google متوقف افتراضياً ويحتاج الموافقات المنفصلة أعلاه. لا تعمل الكاميرا أو الميكروفون في الخلفية.",
+                    "مفتاح Gemini محفوظ مشفراً على الجهاز. اتصال OpenAI متوقف افتراضياً ويحتاج موافقة مستقلة لكل طلب. الإرسال إلى Google متوقف افتراضياً ويحتاج الموافقات المنفصلة أعلاه. لا تعمل الكاميرا أو الميكروفون في الخلفية.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text("استوديو الفيديو", style = MaterialTheme.typography.titleLarge)
