@@ -47,6 +47,7 @@ import com.mohai.app.data.ai.GeminiApiKeyVault
 import com.mohai.app.data.local.LocalSettingsRepository
 import com.mohai.app.domain.settings.UserSettings
 import com.mohai.app.presentation.companion.CompanionOverlayService
+import com.mohai.app.presentation.testing.AndroidTestingAgentPanel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -228,6 +229,8 @@ fun SettingsScreen(
                 SettingSwitch("كلمة التنبيه الصوتية (غير موصولة بعد)", settings.wakePhraseEnabled) {
                     save(settings.copy(wakePhraseEnabled = it))
                 }
+
+                AndroidTestingAgentPanel(context)
 
                 Text("نماذج الذكاء الاصطناعي", style = MaterialTheme.typography.titleLarge)
                 Text("المزود المتاح في هذا الإصدار: Gemini بمفتاح يضيفه المستخدم. لا يوجد تبديل تلقائي إلى نماذج مدفوعة.", style = MaterialTheme.typography.bodySmall)
