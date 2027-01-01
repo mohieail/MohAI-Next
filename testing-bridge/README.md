@@ -56,3 +56,17 @@ The repository includes a Render Blueprint at the repository root. To deploy wit
 6. Deploy and verify the public `/health` endpoint returns `{"status":"ok"}`. The MCP endpoint is `https://YOUR-SERVICE.onrender.com/mcp`.
 
 Render's free web service may sleep after inactivity and take time to wake. Free-tier availability and limits are controlled by Render and can change. Do not select a paid instance or add paid services. The service remains disconnected until the owner explicitly enables it through the authenticated control endpoint. Deployment alone does not connect ChatGPT; a supported custom MCP connector must still be configured.
+
+
+## OpenAI API gateway (disabled by default)
+
+The bridge now includes a server-side OpenAI Responses API route for a future MohAI chat integration:
+
+- `GET /ai/status` reports safe configuration state without exposing secrets.
+- `POST /ai/openai/chat` requires a valid paired-device token, an explicit per-request `consent: true`, and a short text-only conversation.
+- The route is hard-disabled unless `MOHAI_OPENAI_API_ENABLED=true`, `OPENAI_API_KEY`, and `OPENAI_MODEL` are all configured on Render.
+- The default is disabled. No OpenAI API key has been added to Render, and no paid API request can be made in the current configuration.
+- The route uses the Responses API with `store: false`, limits requests to 10 per paired device per UTC day, limits the message count and total input size, and never silently falls back to another provider.
+- This is a backend milestone only. The Android chat UI is not yet wired to this endpoint. Pairing and an authenticated user-facing chat integration must be verified before enabling it.
+
+Do not set `MOHAI_OPENAI_API_ENABLED=true` or add an OpenAI key until the owner explicitly approves paid API use and reviews the intended model and usage limits. API billing is separate from a ChatGPT subscription.
