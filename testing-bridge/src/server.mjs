@@ -4,6 +4,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { handleOpenAiRoute } from "./openai-gateway.mjs";
 
 for (const key of ["MOHAI_BRIDGE_BEARER_TOKEN", "GITHUB_TOKEN"]) {
   if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
@@ -137,6 +138,10 @@ const http = createServer(async (req, res) => {
     return send(res, 200, { service: "MohAI Testing Bridge", status: "live", health: "/health", mcp: "/mcp" });
   }
   if (req.method === "GET" && pathname === "/health") return send(res, 200, { status: "ok" });
+  if (pathname === "/ai/status" || pathname === "/ai/openai/chat") {
+    const handled = await handleOpenAiRoute(req, res, { deviceFor });
+    if (handled) return;
+  }
 
   // Android pairing endpoint: a one-time code is exchanged for a scoped,
   // expiring device token. No bearer/admin secret is embedded in the APK.
