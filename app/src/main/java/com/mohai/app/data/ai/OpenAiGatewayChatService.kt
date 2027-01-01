@@ -56,7 +56,7 @@ class OpenAiGatewayChatService(
                 outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             }
         }
-        try {
+        return try {
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
