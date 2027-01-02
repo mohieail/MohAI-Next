@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main, develop, "feature/robot-customization-settings", "rebuild/character-system-v2", "feature/real-robot-accessories-and-drawn-path", "feature/mohai-testing-bridge"]
+    branches: [main, develop, "feature/robot-customization-settings", "rebuild/character-system-v2", "feature/real-robot-accessories-and-drawn-path"]
   pull_request:
     branches: ["**"]
   workflow_dispatch:
@@ -99,17 +99,6 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: mohai-next-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Upload new MohAI v2 rigged character
         uses: actions/upload-artifact@v4
         with:
@@ -118,13 +107,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload refined MohAI 3D model
-        uses: actions/upload-artifact@v4
-        with:
-          name: mohai-refined-3d-model
-          path: app/src/main/assets/models/mohai-main-rigged.glb
-          if-no-files-found: error
-          retention-days: 7
 
   bridge-verify:
     name: Verify MohAI testing bridge
