@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Build the official MohAI v2 humanoid mascot and its independent animation rig.
 
+Review-only generation is performed by mohai-character-preview.yml; the exported file
+must remain outside app/src/main/assets until explicit owner approval.
+
 Run with:
   blender --background --python .github/scripts/build_mohai_v2_character.py -- --output app/src/main/assets/models/mohai-v2-rigged.glb
 """
