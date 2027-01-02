@@ -1,0 +1,43 @@
+name: MohAI Character Preview (No App Integration)
+
+on:
+  push:
+    branches: ["feature/mohai-testing-bridge"]
+    paths:
+      - ".github/scripts/build_mohai_v2_character.py"
+      - ".github/scripts/render_mohai_preview.py"
+      - ".github/scripts/validate_mohai_v2_glb.py"
+      - ".github/workflows/mohai-character-preview.yml"
+      - "docs/character-reference/MOHAI-CHARACTER-SPEC.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  character-preview:
+    name: Build and render standalone character preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+      - name: Generate standalone GLB preview (outside Android assets)
+        run: |
+          mkdir -p artifacts/character-preview
+          blender --background --python .github/scripts/build_mohai_v2_character.py -- --output artifacts/character-preview/mohai-character-preview.glb
+      - name: Validate standalone GLB
+        run: python3 .github/scripts/validate_mohai_v2_glb.py artifacts/character-preview/mohai-character-preview.glb
+      - name: Render four review angles
+        run: blender --background --python .github/scripts/render_mohai_preview.py -- artifacts/character-preview/mohai-character-preview.glb artifacts/character-preview/renders
+      - name: Upload review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: mohai-character-review-preview
+          path: artifacts/character-preview/
+          if-no-files-found: error
+          retention-days: 14
