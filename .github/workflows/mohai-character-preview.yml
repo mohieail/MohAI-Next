@@ -1,4 +1,5 @@
 name: MohAI Character Preview (No App Integration)
+# This workflow generates review-only GLB and four camera renders; it never packages Android.
 
 on:
   push:
