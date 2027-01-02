@@ -145,19 +145,18 @@ def build_body(arm):
     gold = material("Warm_Metal_Accent", (.42,.25,.10), .72, .22)
 
     # Torso: separate armored chest, abdomen and pelvis pieces.
-    uv("Torso_Main_Chest_Armor", (0,0,1.56), (.43,.285,.34), "Chest", arm, pearl, 48, 32)
-    uv("Torso_Abdomen_Armor", (0,0,1.22), (.34,.255,.29), "Spine", arm, white, 40, 28)
-    uv("Pelvis_Armor", (0,0,1.00), (.36,.26,.20), "Hips", arm, pearl, 40, 24)
+    cube("Torso_Main_Chest_Armor", (0,0,1.56), (.82,.52,.62), "Chest", arm, pearl, .22)
+    cube("Torso_Abdomen_Armor", (0,0,1.22), (.66,.46,.48), "Spine", arm, white, .19)
+    cube("Pelvis_Armor", (0,0,1.00), (.68,.48,.34), "Hips", arm, pearl, .15)
     uv("Neck_Actuator", (0,0,1.91), (.16,.16,.13), "Neck", arm, graphite)
     cylinder("Neck_Cyan_Accent", (0,-.01,1.86), (0,-.01,1.91), .13, "Neck", arm, cyan_dark)
 
     # Head shell, dark face glass, turquoise eyes and side audio modules.
-    uv("Head_Shell", (0,0,2.27), (.48,.39,.40), "Head", arm, pearl, 64, 40)
-    uv("Face_Display_Bezel", (0,-.335,2.27), (.405,.075,.305), "Head", arm, graphite, 48, 32)
-    uv("Face_Display", (0,-.390,2.27), (.372,.035,.272), "Head", arm, screen, 48, 32)
-    # Cyan rim follows the face window as a distinct visible element.
-    uv("Face_Display_Turquoise_Rim", (0,-.377,2.27), (.384,.022,.283), "Head", arm, cyan_dark, 48, 32)
-    uv("Face_Display_Glass_Inner", (0,-.401,2.27), (.365,.018,.263), "Head", arm, screen, 48, 32)
+    cube("Head_Shell", (0,0,2.27), (.94,.72,.76), "Head", arm, pearl, .27)
+    cube("Face_Display_Bezel", (0,-.365,2.27), (.79,.085,.57), "Head", arm, graphite, .25)
+    cube("Face_Display_Turquoise_Rim", (0,-.414,2.27), (.755,.035,.535), "Head", arm, cyan_dark, .235)
+    cube("Face_Display", (0,-.438,2.27), (.715,.035,.495), "Head", arm, screen, .22)
+    cube("Face_Display_Glass_Inner", (0,-.458,2.27), (.685,.018,.465), "Head", arm, screen, .20)
     for x, side in [(-.17,"L"),(.17,"R")]:
         uv("Eye_Glow_"+side, (x,-.423,2.30), (.105,.018,.105), "Head", arm, cyan, 32, 20)
         uv("Eye_Pupil_"+side, (x,-.440,2.30), (.052,.012,.060), "Head", arm, graphite, 24, 16)
@@ -184,9 +183,9 @@ def build_body(arm):
     uv("Chest_Core_Light", (0,-.340,1.68), (.105,.022,.105), "Chest", arm, cyan)
 
     # Front display below chest reactor.
-    cube("Abdomen_Display_Frame", (0,-.252,1.39), (.34,.055,.255), "Chest", arm, graphite, .045)
-    cube("Abdomen_Display_Rim", (0,-.286,1.39), (.305,.025,.225), "Chest", arm, cyan_dark, .035)
-    cube("Abdomen_Display_Glass", (0,-.304,1.39), (.278,.012,.198), "Chest", arm, screen, .028)
+    cube("Abdomen_Display_Frame", (0,-.267,1.385), (.43,.065,.355), "Chest", arm, graphite, .055)
+    cube("Abdomen_Display_Rim", (0,-.307,1.385), (.395,.028,.325), "Chest", arm, cyan_dark, .048)
+    cube("Abdomen_Display_Glass", (0,-.326,1.385), (.365,.018,.295), "Chest", arm, screen, .042)
     def display_text(name, text_value, location, rotation, bone, size):
         curve=bpy.data.curves.new(name+"_Curve","FONT")
         curve.body=text_value; curve.size=size; curve.align_x="CENTER"; curve.align_y="CENTER"; curve.extrude=.001
@@ -199,12 +198,13 @@ def build_body(arm):
         obj.data.materials.append(cyan)
         for poly in obj.data.polygons: poly.use_smooth=True
         return obj
-    display_text("MohAI_Abdomen_Display_Text","Moh Ai",(0,-.314,1.405),(math.pi/2,0,0),"Chest",.075)
+    display_text("MohAI_Abdomen_Display_Text","Moh Ai",(0,-.339,1.435),(math.pi/2,0,0),"Chest",.095)
     # Rear display is a separate screen, facing +Y, and must remain visible.
-    cube("Back_Display_Frame", (0,.252,1.48), (.32,.055,.235), "Chest", arm, graphite, .045)
-    cube("Back_Display_Rim", (0,.286,1.48), (.292,.025,.207), "Chest", arm, cyan_dark, .035)
-    cube("Back_Display_Glass", (0,.304,1.48), (.266,.012,.180), "Chest", arm, screen, .028)
-    display_text("MohAI_Back_Display_Text","Moh Ai",(0,.314,1.495),(-math.pi/2,0,math.pi),"Chest",.070)
+    cube("Back_Display_Frame", (0,.267,1.48), (.41,.065,.335), "Chest", arm, graphite, .055)
+    cube("Back_Display_Rim", (0,.307,1.48), (.375,.028,.305), "Chest", arm, cyan_dark, .048)
+    cube("Back_Display_Glass", (0,.326,1.48), (.345,.018,.275), "Chest", arm, screen, .042)
+    # Rear text normal must face +Y; do not rotate it back toward the torso.
+    display_text("MohAI_Back_Display_Text","Moh Ai",(0,.339,1.495),(-math.pi/2,0,0),"Chest",.090)
     for x in (-.09,0,.09):
         uv("Back_Display_Status_"+str(x), (x,.316,1.425), (.018,.008,.018), "Chest", arm, cyan, 16, 10)
 
