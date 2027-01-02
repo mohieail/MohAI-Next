@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main, develop, "feature/robot-customization-settings", "rebuild/character-system-v2", "feature/real-robot-accessories-and-drawn-path"]
+    branches: [main, develop, "feature/robot-customization-settings", "rebuild/character-system-v2", "feature/real-robot-accessories-and-drawn-path", "feature/mohai-testing-bridge"]
   pull_request:
     branches: ["**"]
   workflow_dispatch:
@@ -12,18 +12,14 @@ permissions:
 
 concurrency:
   group: android-ci-${{ github.ref }}
-  # Emulator instrumentation can take several minutes; do not kill an in-flight
-  # verification run merely because another commit arrives on the same PR.
   cancel-in-progress: false
-  # Keep every commit's verification in the queue instead of replacing the
-  # previous pending run when another commit is pushed.
   queue: max
 
 jobs:
   verify:
     name: Build, test, and lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -45,13 +41,34 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build new MohAI humanoid character and animation rig
+      - name: Build and validate the MohAI humanoid character and animation rig
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y blender python3-numpy zip
           blender --background --python-expr 'import numpy; print("BLENDER_NUMPY_OK", numpy.__version__)'
+          mkdir -p app/src/main/assets/models
           blender --background --python .github/scripts/build_mohai_v2_character.py -- --output app/src/main/assets/models/mohai-v2-rigged.glb
           python3 .github/scripts/validate_mohai_v2_glb.py app/src/main/assets/models/mohai-v2-rigged.glb
+
+      - name: Create importable MohAI character pack
+        run: |
+          python3 - <<'PY'
+          import json, zipfile
+          from pathlib import Path
+          manifest = Path("app/src/main/assets/characters/mohai-original.json")
+          model = Path("app/src/main/assets/models/mohai-v2-rigged.glb")
+          output = Path("artifacts/mohai-original-character-pack.zip")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          data = json.loads(manifest.read_text(encoding="utf-8"))
+          data["characterId"] = "mohai-original-rigged"
+          data["displayName"] = "MohAI Original (Rigged)"
+          data["modelAsset"] = "models/mohai-v2-rigged.glb"
+          data["status"] = "generated-awaiting-device-visual-review"
+          with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+              archive.writestr("manifest.json", json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+              archive.write(model, "models/mohai-v2-rigged.glb")
+          print("MOHAI_CHARACTER_PACK_CREATED", output, output.stat().st_size)
+          PY
 
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --no-daemon
@@ -99,7 +116,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Upload new MohAI v2 rigged character
+      - name: Upload importable MohAI character pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: mohai-original-character-pack
+          path: artifacts/mohai-original-character-pack.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload generated MohAI GLB
         uses: actions/upload-artifact@v4
         with:
           name: mohai-v2-rigged-character
@@ -107,10 +132,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-
   bridge-verify:
     name: Verify MohAI testing bridge
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
