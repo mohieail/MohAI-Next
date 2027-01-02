@@ -3,6 +3,7 @@
 
 Review-only generation is performed by mohai-character-preview.yml; the exported file
 must remain outside app/src/main/assets until explicit owner approval.
+The standalone preview workflow renders four review views before any app integration.
 
 Run with:
   blender --background --python .github/scripts/build_mohai_v2_character.py -- --output app/src/main/assets/models/mohai-v2-rigged.glb
